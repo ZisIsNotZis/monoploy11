@@ -1,5 +1,5 @@
 import { startSession, runGame } from './engine/flow.js';
-import { render } from './ui/render.js?v=154';
+import { render } from './ui/render.js?v=155';
 import { CHARACTERS } from './data/characters.js';
 import { BOSSES } from './data/bosses.js';
 import { reachableWithin } from './engine/board-v2.js';
@@ -9,7 +9,7 @@ import { EXPERIENCE, aiPauseMs, CSS_TIMINGS } from './data/experience.js?v=152';
 import { say, flushSpeech } from './ui/speech.js?v=150';
 import { avatarSvg } from './ui/icons.js?v=150';
 import { createSliceConfig, SLICE_STYLES, SLICE_CARDS } from './data/slice.js';
-import { parseOperateParam } from './engine/operate.js';
+import { operateRate, parseOperateParam } from './engine/operate.js';
 import { reachableLandings, takeoverModel } from './engine/insight.js';
 
 const $ = s => document.querySelector(s);
@@ -302,12 +302,8 @@ function plotAllowed(plot) {
 const actions = {
   supply(id) {answer(id);},
   discard(index) {answer(index);},
-  // 结算屏的「换个打法，再开一局」要落回**能再开一局**的地方。以前它删掉 slice/style，
-  // 于是落到完整模式设置页（12 张地图、人数、地图下拉），而且三种起手一个都没预选：
-  // 第一次玩完的人想再来一局，先要在一堆完整模式选项里找到切片入口再重选起手。
-  // 390 整局实测就是这样（record-10-replay.json：sliceEntryAfterReplay=false, picks=[]）。
-  // 现在回到切片第一屏、保留刚才那手起手、只把种子 +1：换打法是一个选择，不是重新找路。
-  replay() {
+  // 回到切片设置，保留本局的起手和地权布局；只有明确选了另一个玩法才切换营业规则。
+  replay(mode) {
     const me = state.players?.find(p => p.controller === 'human');
     const style = me?.style ?? state.config?.participants?.[0]?.style;
     const url = new URL(location.href);
@@ -321,6 +317,9 @@ const actions = {
     // 这里把本局实际用的那张盘写进 URL；第一屏读它并把单选框拨到那边（见下面的 qs 分支），
     // 所以玩家既看得出沿用哪张，也能在开之前主动换掉。
     url.searchParams.set('cross', state.config?.sliceContestedStreets ? '1' : '0');
+    const operate = mode === 'operate' ? parseOperateParam('1') : mode === 'standard' ? 0 : operateRate(state);
+    if (operate > 0) url.searchParams.set('operate', String(operate));
+    else url.searchParams.delete('operate');
     location.href = url.href;
   },
   preview(n) {
@@ -642,17 +641,15 @@ if (qs.get('testcards')) $('#testcards').checked = true;
 if (qs.get('slice')) {
   document.body.classList.add('slice-entry');
 
-  // #3344b：这段短提示以前只在**带参数**时出现，于是玩家从第一屏直接开局
-  // （默认争街）时，屏上没有任何一处说「你现在拿到的是争街那张盘」。
-  // 现在它跟着**单选**走，不是跟着 URL：选争街就出现，选整条街就隐藏。
-  // 一条街道的几何约束仍成立（实测 390×844：这块先出现后按钮 576–612，视口 844；
-  // 360×640：同一位置，视口 640，仍可点）。
   const syncOpeningNote = () => {
     const note = $('#sliceStyleNote');
     if (!note) return;
     const contested = readOpening() === 'contested';
-    note.hidden = !contested;
-    if (contested) {
+    const operate = readOperate() > 0;
+    note.hidden = !contested && !operate;
+    if (operate) {
+      note.textContent = '开门营业（实验）已开启：站在自家小店旁可留下收现金，这回合不移动。';
+    } else if (contested) {
       // #3391：原来写「补齐另一半才独享整条街」，实测（support/probe-3346/half-owners.mjs，
       // 三个起手各 120 条「另一半」样本）你手上那两条街的另一半**100% 是无主空地**，
       // 走过去按标价 8,000 就能买 —— 跟收购卡无关。照实陈述，不暗示它值得做。
@@ -680,5 +677,6 @@ if (qs.get('slice')) {
   for (const radio of document.querySelectorAll('[name="sliceOpening"]')) {
     radio.addEventListener?.('change', syncOpeningNote);
   }
+  operateBox?.addEventListener?.('change', syncOpeningNote);
   syncOpeningNote();
 } else if (qs.get('start')) startGame();

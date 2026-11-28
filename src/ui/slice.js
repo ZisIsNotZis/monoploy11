@@ -3,7 +3,7 @@ import { assetsOf, rentFor, buyPrice, buildCost, cheapestBuyable } from '../engi
 import { poolShareLine, poolKLine, paybackAccount, seasonTerms, seasonLength, roundsToRecover } from '../engine/payback.js';
 import { supplyWorth } from '../engine/insight.js';
 import { streetBusinessStatus } from '../engine/flow.js';
-import { operateCostLine } from '../engine/operate.js';
+import { operateCostLine, operateRate } from '../engine/operate.js';
 import { MARKET_LEDGER, MARKET_PLOT as LEDGER_MARKET_PLOT, holdLeversFacts, bigBuildCost } from '../engine/market-ledger.js';
 export const money = n => Math.round(n).toLocaleString();
 export const signed = n => `${n>=0?'+':''}${money(n)}`;
@@ -1471,18 +1471,24 @@ export function sliceResults(state) {
   const winner=rank.find(p=>p.team===state.winnerTeam)??rank[0];
   const gap=assetsOf(state,winner)-assetsOf(state,human);
   const moments=sliceRecapMoments(state,human);
-  // #3278：390×844 实测，结算面板在 #hand 里只有 405px，排名表整块落在面板外
-  // （首屏只露表头，三行名次与「再开一局」都在滚动区外，见 RESULT-3278.md 首屏截图）。
-  // 玩家来这一屏要的就是「谁赢、差多少、再开一局」，所以把它们提到最前；
-  // 差距走向、资产口径、回本明细这些解释放在后面，读不到也不影响做决定。
+  const operating = operateRate(state) > 0;
+  const otherMode = operating ? 'standard' : 'operate';
+  const otherLabel = operating ? '切回标准规则' : '试试开门营业（实验）';
+  const replayHint = operating ? '标准规则不含「开门营业」，不能用一回合的移动换现金。' : '在自家小店旁，可放弃这回合的移动，留下营业赚现金。';
   return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
     <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
+    <section class="next-bar" aria-label="下一局">
+      <p id="next-mode-hint">${replayHint}</p>
+      <div class="next-actions">
+        <button type="button" data-replay="same">沿用本局规则</button>
+        <button type="button" data-replay="${otherMode}" aria-describedby="next-mode-hint">${otherLabel}</button>
+      </div>
+    </section>
     ${moments.length ? `<section class="slice-recap" aria-labelledby="slice-recap-title"><h4 id="slice-recap-title">这局，你做了什么</h4>${moments.map(({day,text})=>`<p><b>第 ${day} 天</b> · ${text}</p>`).join('')}</section>` : ''}
     ${gapTurningLine(state)}
     <p class="hint">资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000。</p>
     <p>你收租 ${money(human.sliceStats.rentEarned)}，付租 ${money(human.sliceStats.rentPaid)}，用了 ${human.sliceStats.cardsPlayed} 张卡，完成 ${human.sliceStats.takeovers} 次接盘。</p>
     ${stepPaybackSection(state)}
     <details><summary>回看你改变局面的回合</summary>${state.slice.history.filter(h=>h.playerId===human.id&&(h.operatingReceipt||h.cardsPlayed||h.money!==0)).map(recapTurn).join('')}</details>
-    <p class="hint" data-next-game>下局试试：${nextGameLine(state)}</p>
-    <div class="next-bar"><button data-replay>换个打法，再开一局</button></div>`;
+    <p class="hint" data-next-game>复盘建议：${nextGameLine(state)}</p>`;
 }

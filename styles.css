@@ -74,6 +74,11 @@
 .slice-card em { font-style:normal; color:#de9e8c; font-size:11px; }
 .slice-card:hover:not(:disabled),.slice-card:focus-visible { border-color:#f4ce7c; box-shadow:0 0 0 2px #d8a13f33; }
 .slice-card:disabled { opacity:.45; cursor:default; }
+.next-bar { margin: 12px 0; padding: 8px 0; border-block: 1px solid #3f4a58; }
+.next-bar #next-mode-hint { margin: 0 0 6px; color: #ccd3dc; }
+.next-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.next-actions [data-replay] { min-height: 48px; margin: 0; }
+.next-actions [data-replay]:not([data-replay="same"]) { border-color: var(--gold); }
 .slice-mode #choice { overflow:auto; max-height:48vh; font:14px/1.6 system-ui,sans-serif; }
 .slice-mode .hint { font-size:12px; line-height:1.6; }
 .slice-mode .prop .picon { height:45%; opacity:.8; }
@@ -861,21 +866,6 @@ button { font: inherit; }
      且仍参与流式布局（不会盖住上面的数字段落）。背景与顶边只为不透明，避免正文透出来。 */
   /* Keep the replay action in reach. Advice and receipts scroll with the result
      so a long hint cannot crowd out the recap on a short screen. */
-  #choice:not([hidden]):has([data-replay]) { padding-bottom: 8px; scroll-padding-bottom: 56px; }
-  #choice:not([hidden]):has([data-replay]) .next-bar {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin-top: 6px;
-    background: var(--panel);
-    box-shadow: 0 -1px 0 rgba(216, 161, 63, .35);
-  }
-  #choice:not([hidden]):has([data-replay]) [data-replay] {
-    display: block;
-    width: 100%;
-    min-height: 48px;
-    margin: 0;
-  }
   #choice:not([hidden]):has([data-act="build"]) [data-act="build"],
   #choice:not([hidden]):has([data-act="build"]) [data-act="skip"],
   #choice:not([hidden]):has([data-act="buy"]) [data-act="buy"],

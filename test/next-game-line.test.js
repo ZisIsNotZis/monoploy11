@@ -226,3 +226,20 @@ test('句子里的钱一律是 money() 的格式（与排名表同一个格式�
     }
   }
 });
+
+test('标准结算把营业作为可选实验，不把复盘当成唯一的再玩方向', () => {
+  const html = sliceResults(seed('cross', 2));
+  assert.match(html, /data-replay="same">沿用本局规则/);
+  assert.match(html, /data-replay="operate"[^>]*>试试开门营业（实验）/);
+  assert.match(html, /在自家小店旁，可放弃这回合的移动，留下营业赚现金/);
+  assert.match(html, /data-next-game>复盘建议：/);
+  assert.doesNotMatch(html, /data-replay="standard"/);
+});
+
+test('已经开着营业的结算允许沿用或切回标准，不再兜售同一个实验', () => {
+  const state = startSession(createSliceConfig({ human: true, seed: 3, style: 'cross', sliceOperatePerLevel: 900 }));
+  const html = sliceResults(state);
+  assert.match(html, /data-replay="same"/);
+  assert.match(html, /data-replay="standard"[^>]*>切回标准规则/);
+  assert.doesNotMatch(html, /data-replay="operate"/);
+});

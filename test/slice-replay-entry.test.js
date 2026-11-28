@@ -17,7 +17,7 @@ const MAIN = path.join(HERE, '..', 'src', 'main.js');
 
 function replayBody() {
   const src = readFileSync(MAIN, 'utf8');
-  const start = src.indexOf('  replay() {');
+  const start = src.indexOf('  replay(mode) {');
   assert.ok(start > 0, 'src/main.js 里找不到 replay()');
   const end = src.indexOf('\n  },', start);
   assert.ok(end > start, 'replay() 的结尾没找到（函数体结构变了，请更新这条测试）');

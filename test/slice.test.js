@@ -74,7 +74,7 @@ test('production UI renders readable action, supply, exact-step previews and res
   assert.match(r.board.innerHTML,/租 2,800/);assert.match(r.insight.innerHTML,/轮到你了/);
   s.pending={type:'diceValue',min:1,max:6};render(r,s,a);assert.match(r.choice.innerHTML,/晨光街|晚风街|书屋/);
   s.pending={type:'supply',options:[{id:'grow',name:'把生意做大',desc:'翻修 + 旺季'}]};render(r,s,a);assert.match(r.choice.innerHTML,/把生意做大/);
-  s.over=true;s.phase='over';s.winnerTeam='t1';render(r,s,a);assert.match(r.choice.innerHTML,/总资产/);assert.match(r.choice.innerHTML,/再开一局/);
+  s.over=true;s.phase='over';s.winnerTeam='t1';render(r,s,a);assert.match(r.choice.innerHTML,/总资产/);assert.match(r.choice.innerHTML,/data-replay="same"/);
 });
 
 // A non-numeric answer to the exact-step prompt must not be accepted as a step count.

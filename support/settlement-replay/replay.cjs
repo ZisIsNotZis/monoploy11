@@ -4,6 +4,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const [, , origin, out, mode='map'] = process.argv;
 const variant=process.env.ROUTE || 'skip-bookstore';
+const branch = process.env.REPLAY_TO;
+assert(!branch || ['operate','same'].includes(branch), 'REPLAY_TO must be operate or same');
 assert(origin && out && ['map','text'].includes(mode), 'node replay.cjs ORIGIN OUTPUT_DIR [map|text]');
 assert(['skip-bookstore','pay-d16'].includes(variant), 'ROUTE must be skip-bookstore or pay-d16');
 assert(/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(origin), 'use a local ordinary static origin');
@@ -53,7 +55,9 @@ function geometry(e) {
 async function main(){
   await fs.mkdir(out,{recursive:true});
   const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:['--no-sandbox']});
-  const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'zh-CN'});
+  const mobile=!branch || width<600;
+  const ctx=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-CN'});
+  if (branch) await ctx.route('**/*', route => new URL(route.request().url()).origin === new URL(origin).origin ? route.continue() : route.abort());
   const page=await ctx.newPage();
   const cdp=await ctx.newCDPSession(page);
   const evidence={origin,mode,viewport:[width,height],variant,actions:[],forks:[],days:[],errors:[],handoffs:[]};
@@ -104,7 +108,7 @@ async function main(){
     const shown=norm(await sel.innerText());
     evidence.actions.push({day,label,shown,swipes,point:g.hit});
     console.log(`D${day} ${label}${swipes?' swipe='+swipes:''}`);
-    await page.touchscreen.tap(...g.hit);
+    if (mobile) await page.touchscreen.tap(...g.hit); else await page.mouse.click(...g.hit);
   }
   const dcode=()=>String(day).padStart(2,'0');
   const card=key=>matching('#cards [data-card]',key);
@@ -174,7 +178,7 @@ async function main(){
         await tap(loc,`落地：${action}`,'#choice');
       }
     }
-    await wait(enabled('[data-replay]'),25000);
+    await wait(enabled(branch ? '[data-replay="same"]' : '[data-replay]'),25000);
     evidence.settlement=norm(await page.locator('#choice').innerText());
     evidence.rank=await page.locator('#choice .rank tbody tr').evaluateAll(rows=>rows.map(row=>[...row.cells].map(cell=>cell.textContent.trim())));
     evidence.gaps=norm(await page.locator('#choice details').filter({hasText:'逐日落后第一名多少'}).locator('p').textContent());
@@ -188,6 +192,55 @@ async function main(){
     }else{
       assert(evidence.terminal.log.some(line=>line.includes('D16 穿街高手 实付租金 16000（东巷小店），机会买家 收到 16000')),'D16 player must actually pay 16,000');
       assert.equal(evidence.rank.length,3);
+    }
+    if (branch) {
+      const hint = active('#next-mode-hint');
+      assert.match(await hint.innerText(),/自家小店.*放弃这回合的移动.*赚现金/);
+      evidence.replayOptions = {};
+      for (const target of ['same','operate']) {
+        const button = enabled(`[data-replay="${target}"]`);
+        const g=await button.evaluate(geometry);
+        assert(g.hit && g.text.every(t=>t.lines.every(l=>l.visible)), `${target} not visible: ${JSON.stringify(g)}`);
+        evidence.replayOptions[target]={label:await button.innerText(), ...g};
+      }
+      const hintGeometry=await hint.evaluate(geometry);
+      assert(hintGeometry.text.every(t=>t.lines.every(l=>l.visible)), JSON.stringify(hintGeometry));
+      await tap(enabled(`[data-replay="${branch}"]`), `下一局：${branch}`);
+      await wait(active('#startSlice'));
+      const qs = new URL(page.url()).searchParams;
+      const experimental=branch==='operate';
+      assert.equal(qs.get('seed'),'3');
+      assert.equal(qs.get('slice'),'1');
+      assert.equal(qs.get('style'),'cross');
+      assert.equal(qs.get('cross'),'1');
+      assert.equal(qs.get('operate'),experimental?'900':null);
+      // The static form is visible before the module restores its preset radios.
+      await wait(page.locator('[name=sliceStyle]:checked'));
+      assert.equal(await page.locator('#operateRule').isChecked(),experimental);
+      assert.equal(await page.locator('[name=sliceOpening]:checked').inputValue(),'contested');
+      assert.equal(await page.locator('[name=sliceStyle]:checked').inputValue(),'cross');
+      assert.equal(await page.locator('body').evaluate(e=>e.classList.contains('slice-mode')),false,'must wait at normal setup');
+      evidence.replayEntry={url:page.url(), note:await page.locator('#sliceStyleNote').innerText(), experiment:experimental};
+      if (experimental) assert.match(evidence.replayEntry.note,/实验.*已开启.*这回合不移动/);
+      await shot('100-replay-setup');
+      day=1;
+      await tap(enabled('#startSlice'),'确认开第二局','#setup');
+      await wait(roll());
+      const offer=page.locator('[data-operate]:visible');
+      evidence.secondOpening={...(await readDay()), operateCount:await offer.count()};
+      await shot('101-replay-day1');
+      if (experimental) {
+        assert.match(await offer.innerText(),/开门营业.*900.*不走/);
+        await tap(offer,'开门营业：原地拿 900');
+        day=2;
+        await page.waitForFunction(()=>/轮到你了.*第\s+2\s*\//.test(document.querySelector('.turn-heading')?.textContent||''),null,{timeout:25000});
+        await wait(roll());
+        evidence.operated=await readDay();
+        assert(evidence.operated.log.some(line=>/D1 穿街高手 留在 晨光街 开门营业：1 层 × 900 = 900（本回合不移动）/.test(line)));
+        assert(!evidence.operated.log.some(line=>/D1 穿街高手 .*掷出/.test(line)));
+        await shot('102-replay-day2');
+      } else assert.equal(await offer.count(),0);
+      assert.equal(evidence.errors.length,0);
     }
   }catch(error){
     evidence.failure={message:error.message,day,heading:await turn().count()?await turn().innerText():null,ui:norm(await page.locator('#hand').innerText())};

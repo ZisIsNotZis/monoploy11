@@ -7,7 +7,7 @@ import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, nextTurnWords, nextTurnStreetNames, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
-import { renderSliceInsight, sliceResults, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=153';
+import { renderSliceInsight, sliceResults, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=155';
 import { buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';
@@ -551,7 +551,13 @@ function renderTakeover(el, p, pick, actions) {
 function renderChoice(el, state, p, actions) {
   resetOverflowHint(el);
   if (state.phase === 'over') {
-    if(state.slice) {el.innerHTML=sliceResults(state);el.querySelector('[data-replay]').onclick=actions.replay;return;}
+    if (state.slice) {
+      el.innerHTML = sliceResults(state);
+      for (const button of el.querySelectorAll('[data-replay]')) {
+        button.onclick = () => actions.replay(button.dataset.replay);
+      }
+      return;
+    }
     const rows = [...state.players].sort((a, b) => assetsOf(state, b) - assetsOf(state, a))
       .map((x, i) => `<tr><td>${i + 1}</td><td>${x.name}</td><td>${x.team}</td><td>${assetsOf(state, x).toLocaleString()}</td><td>${x.properties.length}</td><td>${x.alive ? '' : '破产'}</td></tr>`).join('');
     const center = state.map.plots.find(x => x.name === '中央大酒店');
