@@ -36,10 +36,11 @@ export function sliceCardLine(state, player, id) {
   if (!state?.slice || !player) return effect;
   // 定步不产生金额，但「有几步可选」是这一屏真实的选择面。
   if (id === 'remotedice') return '本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来';
+  // 逐店租金因街而异；在选街时比较，不把街级合计写成手牌的单次收益。
+  if (id === 'inflate') return '整条街租翻倍 3 天，对手可封租 · 点开比各街租金';
+  if (id === 'close') return '整条街停租 2 天，旺季计时照走 · 点开比各街租金';
   const w = supplyWorth(state, player, id);
   if (!w) return effect;
-  // 取效果的第一句（到第一个「。」为止），丢掉通用推销尾巴。
-  const head = effect.split('。')[0];
   if (id === 'worker') {
     if (!w.count) return effect;              // 没有可升的栋：交给「现在没有合法目标」那行说
     // 一张卡只升**一栋**（game.js 只改 pr.level +1），所以给区间而不是总和，也不写「每栋」。
@@ -61,37 +62,6 @@ export function sliceCardLine(state, player, id) {
     // 书屋必须到场是规则（不能远程指定），这条不能为了省字删掉。
     // 「钱归原主」也不能省：这是这张卡与「走过去买空地」的唯一区别所在。
     return `买下别人已开张的小店，钱归原主；书屋须到场 · 现在能收购 ${w.count} 块，${each}`;
-  }
-  if (id === 'inflate' || id === 'close') {
-    if (!w.best) return effect;
-    // 这两张卡的词必须比原描述**短**，否则卡会长高一行、把第三张卡挤出可点范围。
-    // 实测（take/seed5 D1）：原描述 3 行 → 加数后 4 行，第三张卡中心从 793 掉到 799.9，
-    // elementFromPoint 直接命中不到。所以这里只留「机制 + 量」，不再重复括号里的双向账。
-    // 对手可以封租 / 旺季计时照走 是真实规则，不能为了省字删掉。
-    const mech = id === 'inflate' ? '整条街租翻倍 3 天，对手可封租' : '整条街停租 2 天，旺季计时照走';
-    //
-    // 为什么不写「最值 X 街」（第一版就是这么写的，已撤回）：
-    // 点开后的面板按 **|对手租的变化|** 排序并只列前 4 条；streetsWorth.best 按**对我最优的 net** 取。
-    // 两个排序键不同，实测 24 局 1366 帧里 **651 帧**给出不同的街（grow/seed1 D1：
-    // 卡面说「晨光街」，面板第一条是「晚风街」）。那就是我亲手造的一处自相矛盾 —— 比原来的含糊更坏。
-    // 而且「最值」遇上 net=0 的街会写出「最值 西巷：两抵」这种自打耳光的句子。
-    //
-    // 现在的写法只陈述**与面板同一批对象上的单调事实**：这些街每踩到一次，效果落在哪个区间、
-    // 方向对谁。面板第一条必然落在这个区间里，所以两屏不会打脸；要具体哪条街，点进去看那 4 条。
-    // 只报**上限一个数**，不报区间：区间要两个数，在 176.5px 宽的卡里会多占一行，
-    // 而 c=0 的街（你这轮踩不到它）本来就不该参与「值不值」的比较，min 会把 0 拉进来。
-    // 上限 = 这些街里对己方最有利的那一条，是「这条街上限就这么多」的事实，面板任一行的己方侧都不会超过它。
-    const nets = w.rows.map(r => r.net);
-    const hi = Math.max(...nets.map(Math.abs));
-    if (!hi) return `${mech} · 现在这些街对你都是两抵，开了不动你的账`;
-    const harmsMe = nets.some(v => v < 0);
-    const helpsMe = nets.some(v => v > 0);
-    // 方向按真实付款方（踩到的人付给地主），不是按卡名想当然；「每次」不能省（#554 已咬过人）。
-    // 前缀统一是「每次」，所以这里只写方向词，不要再带一次「每次」（上一版出现过「每次对手每次少收」）。
-    const dir = harmsMe && helpsMe ? '有的街对你有利、有的不利'
-      : harmsMe ? (id === 'inflate' ? '你多付' : '你也少收')
-      : (id === 'inflate' ? '你多收' : '对手少收');
-    return `${mech} · 每次${dir}，最多 ${money(hi)}`;
   }
   return effect;
 }

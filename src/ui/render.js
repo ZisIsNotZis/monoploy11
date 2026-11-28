@@ -7,7 +7,7 @@ import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, nextTurnWords, nextTurnStreetNames, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
-import { renderSliceInsight, sliceResults, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=152';
+import { renderSliceInsight, sliceResults, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=153';
 import { buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';
@@ -586,37 +586,13 @@ function renderChoice(el, state, p, actions) {
           if (!before && !after) return '';
           return before === after ? `${label}${money(before)}` : `${label}${money(before)}→${money(after)}`;
         };
-        const own = r.mineCount ? ` ${pair('你', r.mine, r.after.mine)}` : '';
-        const oppPart = r.oppCount ? `：${pair('对手', r.opponent, r.after.opponent)}` : '';
-        // 单条目标点：≤40 字（S6）。空格只省字不省信息，所以计数与金额之间不空。
-        return `<li>${r.street} 你${r.mineCount}间/对手${r.oppCount}间${mark}${oppPart}${own}</li>`;
+        const amounts = [pair('你', r.mine, r.after.mine),
+          pair('对手', r.opponent, r.after.opponent)].filter(Boolean).join(' / ');
+        return `<li>${r.street} 你${r.mineCount}间/对手${r.oppCount}间${mark}${amounts ? `：${amounts}` : ''}</li>`;
       };
-      // 被截断的街不是消失：点出剩下的里仅次于已列出的那条（同 net 键）。
-      const more = rest.length ? `<li>还有 ${rest.length} 条，对你最值 ${rest[0].street}</li>` : '';
-      // 字数：卡牌长描述在本帧重复无益（地图上同一张卡已高亮），换成一句动作指令。
-      // 单条 ≤40 字，整框 ≤200 字（判据 S6）；超出的街用「还有 N 条」概括并点出对你最值的那条。
-      //
-      // #3319：把「这次该点哪条」直接写在标题下那一行。旧文案只说「数字是现在→用卡后」，
-      // 五行数要玩家自己横向比较；现在直接给出 net 最高的街（与上面排序同一个数）。
-      //
-      // 四种局面必须四句话，尤其 bestNet===0 的两种不能合并：
-      //   ① 所有街都是 0（都已在本卡的状态里）：开哪条都一样，那确实「不动账」。
-      //   ② 最好的那条是 0，但其他街对你是负的（开在对手街上只会帮他）：
-      //      这时说「对你都不动账」是假话。实测 grow/1 D4 就是这一种：
-      //      晨光街（已在旺季）0，而晚风街/灯火街各 -5,600。
-      // 每一句都在真页面上量过 390×844 与 1280×800 都是 1 行、
-      // 「取消」中心命中 itself（见证据 receipt-3319/picker-live.md）；
-      // 这个上限不是审美：2 行时 choice 下沿 865 越过 #hand 的 837，取消键真的点不到 ——
-      // 旧文案里那条不变的「你22,400→22,400」折行就是这个后果（已一并去掉）。
-      const bestRow = sorted[0] ?? null;
-      const bestNet = bestRow ? netOf(bestRow) : 0;
-      const worstNet = bestRow ? netOf(sorted[sorted.length - 1]) : 0;
-      const bestPart = !bestRow ? ''
-        : bestNet > 0 ? `对你最值 +${money(bestNet)} · ${bestRow.street}`
-        : bestNet < 0 ? `最好也亏 ${money(-bestNet)}（${bestRow.street}）`
-        : worstNet < 0 ? `${bestRow.street} 不动账，其余帮对手`
-        : `全都不动账`;
-      el.innerHTML = `<h3>${name}</h3><p class="hint">数字是现在每次踩到的租 → 用卡后${bestPart ? `；${bestPart}` : ''}</p>` +
+      // 排序只比较各店标示租金的变化，不预测实际会踩到哪些店。
+      const more = rest.length ? `<li>另有 ${rest.length} 条街，可在地图上选</li>` : '';
+      el.innerHTML = `<h3>${name}</h3><p class="hint">各店租金合计：现价→用卡后 · 点地图选街</p>` +
         `<ul class="street-card">${shown.map(line).join('')}${more}</ul><button data-act="cancel-pick">取消</button>`;
       el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');
       return;
@@ -685,8 +661,7 @@ function renderChoice(el, state, p, actions) {
     // 另起一行每包多 ~20px，直接把第一个可选包挤出屏幕 —— 那就成了「看得懂但选不到」。
     // 并进 span 只多一行换行的高度，不是每包多一整行。
     // #759：把「值不值」也写在同一行。每个金额都由 supplyWorth（内部 rentFor/buyPrice）算出，
-    // 不在这里拼数字。旺季/停业是「每踩到一次」的量，屏上必须带「每次」二字，
-    // 否则玩家会当总额（#554）——这条由测试锁住。
+    // 旺季/停业的数字是各店租金之和，不是一次落脚的账单，也不是实际收益。
     const worthOf = (card) => {
       const w = supplyWorth(state, p, card);
       if (!w) return '';
@@ -708,28 +683,12 @@ function renderChoice(el, state, p, actions) {
         return w.cheapest === w.dearest ? `每块${money(w.cheapest)}` : `每块${money(w.cheapest)}–${money(w.dearest)}`;
       }
       if (card === 'inflate' || card === 'close') {
-        if (!w.best) return '';
-        // 一律从「对你」说话，因为这次用的是真实付款方向（flow.js:599 踩到的人付给地主）：
-        //   旺季 —— 你在这条街多收（你也有店就写出来）；对手是地主时，你趿到要多付。
-        //   停业 —— 对手那条街归零（你路过安全）；你自己那条街也归零（你少收）。
-        // 上一版写「对手每次多付」把付款方当成了对手，方向正好相反；
-        // 而且「最佳街」按对手租降序选，推的恰好是**最帮对手**的街。
-        // 「每次」不能省：这是单次量，不是一局总收入（#554）。
-        const n = w.best.net;
-        // #797：net=0 时旧写法会输出「对你不变（你每次多收）」——两个半句相互矛盾。
-        // 这种情况是“你也有店，两边抵消”，必须直接说出来，而不是先报不变再报多收。
-        if (n === 0) {
-          const both = w.best.myGain > 0 && w.best.myCost > 0
-            ? `你多收${money(w.best.myGain)}也多付${money(w.best.myCost)}，两抵`
-            : '这条街对你分文不动';
-          return `${both}·${w.best.street}`;
-        }
-        const sign = n > 0 ? `每次+${money(n)}` : `每次-${money(-n)}`;
-        // 内层也要带「每次」：不带的「对手少收8,400」会被读成一局的总量（#554）。
-        const who = card === 'inflate'
-          ? (w.best.myGain > 0 ? `你每次多收` : `你每次多付`)
-          : (w.best.myGain > 0 ? `你每次也少收${money(w.best.myGain)}` : `对手每次少收${money(w.best.myCost)}`);
-        return `${sign}（${who}）·${w.best.street}`;
+        const row = w.rows.find(r => r.street === w.best?.street);
+        if (!row) return '';
+        const change = (label, delta) => delta ? `${label}${delta > 0 ? '+' : '−'}${money(Math.abs(delta))}` : '';
+        const changes = [change('你', row.myGainAfter - row.myGain),
+          change('对手', row.myCostAfter - row.myCost)].filter(Boolean).join('/');
+        return `${row.street}各店租金合计：${changes || '不变'}`;
       }
       return '';
     };
