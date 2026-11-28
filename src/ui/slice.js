@@ -401,33 +401,24 @@ export function actualRentByPlot(state) {
   return out;
 }
 
-// #646：从逐日资产快照里找出「人类第一次落出榜首」的那一天。
-// 纯函数，只读快照；快照不存在或不足 2 天时返回 null（交给调用方降级，不编造）。
-export function firstFallBehindDay(state) {
-  const days = state.slice?.assetByDay;
-  if (!Array.isArray(days) || days.length < 2) return null;
+// 一天只用末次资产快照。同分没有人严格领先，但仍与别人并列第一。
+function assetRankRows(state) {
   const human = state.players.find(q => q.controller === 'human');
-  if (!human) return null;
-  const rankOf = entry => {
-    const vals = state.players.map(q => ({ id: q.id, v: entry.assets?.[q.id] ?? 0 }));
-    if (vals.some(x => typeof entry.assets?.[x.id] !== 'number')) return null;
-    const best = Math.max(...vals.map(x => x.v));
-    const mine = vals.find(x => x.id === human.id)?.v ?? 0;
-    // 名次用「有多少人严格高于我」+1；并列第一算 1。
-    // tiedWith: 与我的资产相同、且同样处于最高位的人数（不含自己）。
-    // 并列第一算第 1 名，但文案里必须能区分“独自领先”与“并列”。
-    const mineV = mine;
-    const tiedWith = mine === best ? vals.filter(x => x.v === mineV).length - 1 : 0;
-    return { rank: vals.filter(x => x.v > mine).length + 1, gap: best - mine, tiedWith };
-  };
-  // 先把每一天的名次算完，再判断 —— 旧的边算边判会把“首次落下那天”的值
-  // 误当成“终局”的值（finalRank / finalGap 曾经说错过）。
-  const rows = [];
-  for (const entry of days) {
-    const r = rankOf(entry);
-    if (!r) return null;
-    rows.push({ day: entry.day, rank: r.rank, gap: r.gap, tiedWith: r.tiedWith, assets: entry.assets });
-  }
+  if (!human || !hasUsableAssetByDay(state)) return null;
+  return state.slice.assetByDay.map(({day, assets}) => {
+    const values = state.players.map(q => assets[q.id]);
+    const mine = assets[human.id];
+    const gap = Math.max(...values) - mine;
+    return {day, rank: values.filter(v => v > mine).length + 1, gap,
+      tiedWith: gap === 0 ? values.filter(v => v === mine).length - 1 : 0};
+  });
+}
+
+// #646：保留第一次掉出榜首的信息供差距窗口使用；它不是唯一的名次变化。
+export function firstFallBehindDay(state) {
+  const rows = assetRankRows(state);
+  if (!rows) return null;
+  const human = state.players.find(q => q.controller === 'human');
   const finalRow = rows[rows.length - 1];
   const firstRow = rows[0];
   let bestRank = Infinity, bestDay = null, lastRank1Day = null;
@@ -440,12 +431,8 @@ export function firstFallBehindDay(state) {
     }
     if (r.rank === 1) { lastRank1Day = r.day; lastRank1Alone = r.tiedWith === 0; }
   }
-  // 破产识别：末尾资产为 0，且当天之前还有非 0 值（即“曾经活着、后来归零”）。
-  // 若不区分，后面的文案会把出局后的 0 当成普通落后去比较。
-  const humanEnd = finalRow.assets?.[human.id];
-  const everHad = rows.some(r => (r.assets?.[human.id] ?? 0) > 0);
-  const busted = humanEnd === 0 && everHad;
-  const bustDay = busted ? (rows.find(r => (r.assets?.[human.id] ?? 0) === 0)?.day ?? null) : null;
+  const busted = human.alive === false;
+  const bustDay = busted ? realEliminationDay(state, human) : null;
   const tail = { bestRank, bestDay, lastRank1Day, firstDayRank: firstRow.rank,
     bestAlone, lastRank1Alone,
     finalRank: finalRow.rank, finalGap: finalRow.gap, finalDay: finalRow.day,
@@ -478,7 +465,8 @@ export function firstFallBehindDay(state) {
 export function hasUsableAssetByDay(state) {
   const days = state.slice?.assetByDay;
   if (!Array.isArray(days) || days.length < 2) return false;
-  return days.every(e => state.players.every(q => typeof e.assets?.[q.id] === 'number'));
+  return days.every((e, i) => e?.day === i + 1
+    && state.players.every(q => Number.isFinite(e.assets?.[q.id])));
 }
 
 // #912：离场屏此前只会说「追到第 N 名」或「一直没反超过」，说不出差距是在哪几天被拉开的。
@@ -619,75 +607,74 @@ export function gapDayCauseLine(state) {
   const who = top.mine ? '你' : leaderNow.name;
   return `<p class="hint">差距涨得最多的是第 <b>${worst.day}</b> 天：那天${who}${top.label}，那天结束时你落后 ${money(gapOf(cur))}。</p>`;
 }
-function gapTurningCore(state) {
-  if (!hasUsableAssetByDay(state)) {
-    return '<p class="hint">本局未记录完整的逐日资产，无法指出从哪一天开始落后。</p>';
-  }
-  const hit = firstFallBehindDay(state);
-  if (!hit) return '<p class="hint">本局你全程都在第一位，没有落后的转折点。</p>';
-  // 破产优先：出局之后没有“名次”可言，再报“结束时落后多少”会让人以为还有翻盘可能。
-  if (hit.busted) {
-    if (hit.fromStart) {
-      return `<p class="hint">第 ${hit.day} 天你就落后 ${money(hit.gap)}；<b>第 ${hit.bustDay} 天资金耗尽出局</b>，这局没有翻盘过。</p>`;
-    }
-    const back = hit.lastRank1Day != null && hit.lastRank1Day > hit.day
-      ? (hit.lastRank1Alone
-          ? `，第 ${hit.lastRank1Day} 天又回到过第一`
-          : `，第 ${hit.lastRank1Day} 天又追平过第 1 名（同分）`)
-      : '';
-    // 首次落下那天正好就是出局那天时，不要再说一遗“第 N 天…第 N 天…”。
-    const bustPart = hit.bustDay === hit.day
-      ? '<b>当天资金耗尽出局</b>'
-      : `<b>第 ${hit.bustDay} 天资金耗尽出局</b>`;
-    return `<p class="hint">你从<b>第 ${hit.day} 天</b>起落到第 ${hit.rank} 名（当天落后 ${money(hit.gap)}）${back}；${bustPart}。</p>`;
-  }
-  if (hit.fromStart) {
-    // 开局即落后要再分两档，否则 take 风格（实测 6/6 局都是第1天落后）
-    // 会得到一句“开局就落后，之后没反超过”——干真但无用：玩家第1天什么都没做。
-    // 比「第1天的名次」而不是「终局名次」：爬上去又没掉下来的，也是爬上去过。
-    if (hit.bestRank != null && hit.bestRank < hit.rank) {
-      // 名次爬上去过。但保住名次 ≠ 局面在好转，所以还要看差距走向：
-      // 差距缩小 ⇒ 说“在追”；差距扩大 ⇒ 直说扩大，不要说成“又落到第 N 名”（名次没变时那样说是语病）。
-      const shrink = hit.finalGap < hit.gap;
-      const trend = shrink
-        ? `差距从 ${money(hit.gap)} 缩到 ${money(hit.finalGap)}`
-        : `差距反而从 ${money(hit.gap)} 拉到 ${money(hit.finalGap)}`;
-      return `<p class="hint">第 ${hit.day} 天你落后 ${money(hit.gap)}；<b>第 ${hit.bestDay} 天追到第 ${hit.bestRank} 名</b>并保持到最后，${trend}。</p>`;
-    }
-    return `<p class="hint">这局你一直没反超过：第 ${hit.day} 天就落后 ${money(hit.gap)}，结束时落后 ${money(hit.finalGap)}（第 ${hit.finalRank} 名）。</p>`;
-  }
-  if (hit.firstDayRank !== 1) {
-    // 曾经爬上去过，但不是从开局就领先。不能说“之前一直在第一位”。
-    // 而且必须说结尾：否则会出现“说第N天没保住，实际最后又保住了”的误导。
-    // 并列时要区分：bestRank=1 但是并列时，说“追平”而不是“爬到第 1 名”（玩家会把“第一”理解成领先）。
-    // 必须只用「落在这一天之前」的名次，否则会出现“之前曾…（第 9 天），第 6 天没能保住”这种时序倒置。
-    const reached = hit.beforeBestRank === 1 && !hit.beforeBestAlone
-      ? `你之前曾在第 ${hit.beforeBestDay} 天追平第 1 名（与他人同分）`
-      : `你之前曾爬到过第 ${hit.beforeBestRank} 名（第 ${hit.beforeBestDay} 天）`;
-    const head = `<p class="hint">你从<b>第 ${hit.day} 天</b>起落到第 ${hit.rank} 名（当天落后 ${money(hit.gap)}）—— ${reached}，第 ${hit.day} 天没能保住`;
-    if (hit.finalRank === 1) return head + '；<b>但第 ' + hit.lastRank1Day + ' 天又回到第一位，并保持到结束</b>。</p>';
-    if (hit.lastRank1Day != null && hit.lastRank1Day > hit.day) return head + '；第 ' + hit.lastRank1Day + ' 天又回到过第一，结束时落到第 ' + hit.finalRank + ' 名（落后 ' + money(hit.finalGap) + '）。</p>';
-    return head + '，结束时落到第 ' + hit.finalRank + ' 名（落后 ' + money(hit.finalGap) + '）。</p>';
-  }
-  // 第1天确实是第一。但若「首次掉下去之后又回到过第一」，只说“第N天起落到第M名”
-  // 会让人以为是“从第N天起一直第M名”——而实际中途回去过。
-  // 用 lastRank1Day（最后一次在第1名的天），不用 bestDay（第一次达到最好的天）。
-  if (hit.lastRank1Day != null && hit.lastRank1Day > hit.day) {
-    // 并列第一不说“回到第一”，否则玩家会以为曾经领先。
-    const backWord = hit.lastRank1Alone ? '又回到过第一' : '又追平过第 1 名（与他人同分）';
-    const endPart = hit.finalRank === 1
-      ? (hit.finalGap === 0 ? '结束时你在第 1 名' : '结束时你又回到了第一位')
-      : `结束时落到第 ${hit.finalRank} 名（落后 ${money(hit.finalGap)}）`;
-    return `<p class="hint">你从<b>第 ${hit.day} 天</b>起第一次落到第 ${hit.rank} 名（当天落后 ${money(hit.gap)}），之前在第一位；第 ${hit.lastRank1Day} 天${backWord}，${endPart}。</p>`;
-  }
-  return `<p class="hint">你从<b>第 ${hit.day} 天</b>起落到第 ${hit.rank} 名（当天落后 ${money(hit.gap)}），之前一直在第一位。</p>`;
+// 真实退场只由付款当场写下的事实给出。旧快照可以凭当时留下的破产日志补日期，
+// 但最后一天资产为 0、名下无资产都只说明“钱花完了”，不等于人已退场。
+function realEliminationDay(state, human) {
+  if (isEliminationDay(human.eliminatedDay)) return human.eliminatedDay;
+  const idx = bustLogIndex(state, human);
+  return idx < 0 ? null : state.log[idx].day;
 }
 
-// 只在既有句子之后追加，既有分支的逐字文本一律不动（沿用 #878 那条规矩）。
-// 破产局的差距已被出局解释，不再报窗口；快照不全时 gapWideningWindow 自己返回 null。
+// 用日终的真实名次变化串起回顾，不把最后一天仍领先当成那天才反超。
+function gapTurningCore(state) {
+  const rows = assetRankRows(state);
+  const human = state.players.find(q => q.controller === 'human');
+  const busted = human?.alive === false;
+  const eliminatedDay = busted ? realEliminationDay(state, human) : null;
+  const exit = busted ? (eliminatedDay == null ? '你已出局' : `第 <b>${eliminatedDay} 天</b>资金耗尽出局`) : '';
+  if (!rows) {
+    return '<p class="hint" data-rank-trail>本局未记录完整的逐日资产，无法指出从哪一天开始落后。'
+      + (exit ? exit + '。' : '') + '</p>';
+  }
+  // 没有退场日期，就无法区分哪些日终名次仍然有效：只说已出局。
+  if (busted && eliminatedDay == null) return `<p class="hint" data-rank-trail>${exit}。</p>`;
+  const trail = busted ? rows.filter(row => row.day < eliminatedDay) : rows;
+  const last = trail.at(-1);
+  const firstBehind = trail.findIndex(row => row.rank > 1);
+  const parts = [];
+  let lastMentioned;
+  const mention = (row, words) => { parts.push(`第 <b>${row.day} 天</b>${words}`); lastMentioned = row; };
+  const behind = row => `落到第 ${row.rank} 名（落后 ${money(row.gap)}）`;
+
+  if (firstBehind !== -1) {
+    const fall = trail[firstBehind];
+    mention(fall, firstBehind === 0 ? `就落后 ${money(fall.gap)}（第 ${fall.rank} 名）` : behind(fall));
+    const after = trail.slice(firstBehind + 1);
+    const recovered = after.find(row => row.rank === 1);
+    const lead = after.find(row => row.rank === 1 && !row.tiedWith);
+    const tie = after.find((row, i) => row.tiedWith && (!i || after[i - 1].rank > 1));
+    const dropAfter = row => row && after.find(next => next.day > row.day && next.rank > 1);
+    const drops = new Set([dropAfter(recovered), dropAfter(lead)]);
+    // 首次追平和首次独自领先可能隔着几天，也可能根本没有追平、直接反超。
+    const changes = [
+      [tie, '追平第一名（同分）'],
+      [lead, rows.slice(0, firstBehind).some(row => row.rank === 1 && !row.tiedWith)
+        ? '重回第一（独自领先）' : '升到第一（独自领先）'],
+      ...[...drops].filter(Boolean).map(row => [row, `又${behind(row)}`]),
+    ];
+    for (const [row, words] of changes.filter(([row]) => row).sort(([a], [b]) => a.day - b.day)) {
+      mention(row, words);
+    }
+  } else if (firstBehind === -1 && !busted) {
+    if (rows.every(row => !row.tiedWith)) return '<p class="hint" data-rank-trail>按日终资产，本局你全程都在第一位。</p>';
+    if (rows.every(row => row.tiedWith)) return '<p class="hint" data-rank-trail>按日终资产，本局你每天都与别人并列第一。</p>';
+    parts.push('你每天都在第一或并列第一');
+  }
+
+  if (busted) {
+    parts.push(exit);
+  } else if (lastMentioned !== last) {
+    const ending = last.tiedWith ? '并列第一' : last.rank === 1 ? '独自领先' : `第 ${last.rank} 名（落后 ${money(last.gap)}）`;
+    mention(last, `日终${ending}`);
+  }
+  return `<p class="hint" data-rank-trail>按日终资产：${parts.join('；')}。</p>`;
+}
+
+// 破产局不再追加差距窗口；快照不全时 gapWideningWindow 返回 null。
 export function gapTurningLine(state) {
   const core = gapTurningCore(state);
-  if (core.includes('资金耗尽出局')) return core;
+  const human = state.players.find(q => q.controller === 'human');
+  if (human?.alive === false) return core;
   const win = gapWideningWindow(state);
   if (!win) return core;
   // 不能把旧句重说一遍。旧句在「从第 D 天起落到第 R 名（当天落后 g）」里已经给了 D 和 g；
@@ -696,7 +683,7 @@ export function gapTurningLine(state) {
   // 抑制后 15 局说、6 局不说（另 2 局破产、1 局对称摆动），逐局见 .scratch/912-gapwindow/RESULT.md。
   const hit = firstFallBehindDay(state);
   const firstDay = state.slice.assetByDay[0].day;
-  if (hit && !hit.busted) {
+  if (hit) {
     // 情形一（旧句「你从第 D 天起落到第 R 名（当天落后 g），之前一直在第一位」）
     if (win.dayFrom === firstDay && win.fromGap === 0 && win.dayTo === hit.day && win.toGap === hit.gap) return core;
     // 情形二（旧句「这局你一直没反超过：第 1 天就落后 g1，结束时落后 gF」）
@@ -1249,18 +1236,24 @@ function biggestRentPaid(state, human) {
 //
 // 所以这里只读引擎自己写的破产行，再回头找同一笔的应付行与实付行来补全口径；
 // 找不到就返回 null，让调用方降级到一句不含因果的话。
-const BUST = /^(\S+) 付不出 (\d+)（([^）]*)），破产$/;
+const BUST = /^(.+) 付不出 (\d+)（([^）]*)），破产$/;
+const isEliminationDay = day => Number.isInteger(day) && day > 0;
 const OWED = /^(\S+) 向 (\S+) 应付租金 (\d+)（([^）]+)）/;
 const PAID = /^(\S+) 实付租金 (\d+)（([^）]+)），(\S+) 收到 (\d+)/;
 
-function bustEntry(state, human) {
+function bustLogIndex(state, human) {
+  // 旧日志只写名字，没有玩家 ID；同名时不能确认是哪一位。
+  if (state.players.filter(p => p.name === human.name).length !== 1) return -1;
   const log = state.log ?? [];
-  let idx = -1;
-  for (let k = log.length - 1; k >= 0; k--) {
-    const m = BUST.exec(log[k].text);
-    if (m && m[1] === human.name) { idx = k; break; }
-  }
+  const recorded = isEliminationDay(human.eliminatedDay);
+  return log.findIndex(({day, text}) => isEliminationDay(day) && (!recorded || day === human.eliminatedDay)
+    && BUST.exec(text)?.[1] === human.name);
+}
+
+function bustEntry(state, human) {
+  const idx = bustLogIndex(state, human);
   if (idx < 0) return null;            // 没写破产行：不编因果
+  const log = state.log;
   const fail = BUST.exec(log[idx].text);
   const amount = Number(fail[2]);
   const reason = fail[3];
@@ -1286,7 +1279,7 @@ export function nextGameLine(state) {
 
   // ① 破产：说出真正把它击穿的那一笔（应付 / 实付 / 哪块地），而不是「付过的最大一笔」。
   // 两者不是同一件事：#3337b 之前这句把一笔**付清了**的 9,600 说成了出局原因。
-  if (!human.alive) {
+  if (human.alive === false) {
     const bust = bustEntry(state, human);
     if (bust && bust.amount != null) {
       const tail = bust.paid == null ? '' : `，你只付得出 ${money(bust.paid)}`;
@@ -1512,8 +1505,8 @@ export function sliceResults(state) {
   // （首屏只露表头，三行名次与「再开一局」都在滚动区外，见 RESULT-3278.md 首屏截图）。
   // 玩家来这一屏要的就是「谁赢、差多少、再开一局」，所以把它们提到最前；
   // 差距走向、资产口径、回本明细这些解释放在后面，读不到也不影响做决定。
-  return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive?'':'你的资金耗尽，提前破产。'}</p>
-    <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive?'':'（破产）'}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
+  return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
+    <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
     ${moments.length ? `<section class="slice-recap" aria-labelledby="slice-recap-title"><h4 id="slice-recap-title">这局，你做了什么</h4>${moments.map(({day,text})=>`<p><b>第 ${day} 天</b> · ${text}</p>`).join('')}</section>` : ''}
     ${gapTurningLine(state)}
     <p class="hint">资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000。</p>

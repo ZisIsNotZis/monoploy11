@@ -73,6 +73,7 @@ test('差距在峰值上停了好几天：取最早涨到顶的那天', () => {
 test('破产局不报窗口（出局已经解释了差距）', () => {
   const s = base();
   s.slice.assetByDay = [mkDay(1, 100, 120, 90), mkDay(2, 60, 200, 90), mkDay(3, 0, 240, 90)];
+  s.players = s.players.map(p => ({ ...p, ...(p.controller === 'human' ? { alive: false, eliminatedDay: 3 } : {}) }));
   const line = plain(gapTurningLine(s));
   assert.ok(line.includes('资金耗尽出局'), '破产句仍要在：' + line);
   assert.ok(!SENTENCE.test(line), '破产局不说窗口：' + line);
@@ -114,14 +115,14 @@ test('旧句已写「第1天→首次落后那天」：不再重复说一遍', (
   assert.ok(!line.includes('逐日落后第一名'), '也不该给逐日行：' + line);
 });
 
-test('旧句已写「差距反而从 A 拉到 B」：不再重复说一遍', () => {
+test('回顾已写首末差距且恰好是最大差距窗口：不再重复说一遍', () => {
   const s = base();
   // cross/7 的形状：开局第 3 名（落后 10），第 3 天升到第 2 名（是因为乙掉下去了，不是因为我追上了），
   // 差距一路从 10 拉到 46，旧句会写「第 3 天追到第 2 名并保持到最后，差距反而从 10 拉到 46」。
   s.slice.assetByDay = [mkDay(1, 80, 86, 90), mkDay(2, 80, 86, 90),
     mkDay(3, 90, 120, 85), mkDay(4, 96, 142, 85)];
   const line = plain(gapTurningLine(s));
-  assert.ok(line.includes('差距反而从'), '旧句本来就会说差距走向：' + line);
+  assert.match(line, /第 1 天\s+就落后 10.*第 4 天\s+日终第 2 名（落后 46）/);
   assert.ok(!SENTENCE.test(line), '那段就是窗口本身，不该再单开一句：' + line);
 });
 

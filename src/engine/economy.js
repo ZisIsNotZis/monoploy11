@@ -209,6 +209,7 @@ export function pay(state, from, to, amount, reason) {
       log(state, `神秘博士据为己有：接收 ${from.name} 的 ${from.cards.length} 张卡与 ${from.properties.length} 块地`);
     }
     if (to) { if (reason === '租金' && !state.slice) to.deposit += incomeBonus(to, available); else to.cash += incomeBonus(to, available); }
+    if (from.alive !== false) from.eliminatedDay = state.day;
     from.cash = 0; from.deposit = 0; from.alive = false;
     // A recipient may already have inherited a plot. Only release assets still
     // owned by the bankrupt player; never erase the transfer above.

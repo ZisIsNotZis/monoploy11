@@ -1,11 +1,11 @@
 import { startSession, runGame } from './engine/flow.js';
-import { render } from './ui/render.js?v=150';
+import { render } from './ui/render.js?v=152';
 import { CHARACTERS } from './data/characters.js';
 import { BOSSES } from './data/bosses.js';
 import { reachableWithin } from './engine/board-v2.js';
 import { CARD_DEFS, teamColor } from './engine/game.js';
 import { aiAnswer } from './engine/ai.js';
-import { EXPERIENCE, aiPauseMs, CSS_TIMINGS } from './data/experience.js';
+import { EXPERIENCE, aiPauseMs, CSS_TIMINGS } from './data/experience.js?v=152';
 import { say, flushSpeech } from './ui/speech.js?v=150';
 import { avatarSvg } from './ui/icons.js?v=150';
 import { createSliceConfig, SLICE_STYLES, SLICE_CARDS } from './data/slice.js';
@@ -95,20 +95,26 @@ let lastNews = 0;
 const floatStack = new Map();
 
 function spawnFloat(p, text, kind) {
+  // At a decision or settlement the map and ledger take priority over transient feedback.
+  if (state.slice && (active || state.over)) return;
+  const duration = state.slice ? EXPERIENCE.slice.floatMs : EXPERIENCE.floatMs;
   const tok = document.querySelector(`[data-cell="${p.position}"] [data-player="${p.id}"]`);
   const rect = tok?.getBoundingClientRect();
   const span = document.createElement('span');
   span.className = `money-float map-float ${kind}`;
   span.textContent = text;
   if (rect) {
-    span.style.left = `${rect.left + rect.width / 2}px`;
+    const x = rect.left + rect.width / 2;
     const n = floatStack.get(p.id) ?? 0;
     floatStack.set(p.id, n + 1);
-    span.style.top = `${rect.top - 4 - Math.min(2, n) * 20}px`;
-    setTimeout(() => floatStack.set(p.id, Math.max(0, (floatStack.get(p.id) ?? 1) - 1)), EXPERIENCE.floatMs);
+    const y = rect.top - 4 - Math.min(2, n) * 20;
+    span.style.left = state.slice ? `clamp(56px, ${x}px, 100vw - 56px)` : `${x}px`;
+    span.style.top = `${state.slice ? Math.max(y, 66 - Math.min(2, n) * 20) : y}px`;
+    setTimeout(() => floatStack.set(p.id, Math.max(0, (floatStack.get(p.id) ?? 1) - 1)), duration);
   }
+  if (state.slice) span.style.setProperty('--float-dur', `${duration}ms`);
   document.body.appendChild(span);
-  setTimeout(() => span.remove(), EXPERIENCE.floatMs);
+  setTimeout(() => span.remove(), duration);
 }
 
 function rerender() {
@@ -117,6 +123,7 @@ function rerender() {
   // 「画出来可点」必须等于「点了会被接住」：answerable 由答案槽 active 决定，
   // 气泡在播、回合已作答而引擎还没前进时，掷骰键与手牌就不该看起来能用。
   render(root, state, actions, {answerable: !!active});
+  if (state.slice && (active || state.over)) document.querySelectorAll('.map-float').forEach(el => el.remove());
   if (state.lastNews?.seq && state.lastNews.seq !== lastNews) {
     lastNews = state.lastNews.seq;
     const side = document.querySelector('#side');
@@ -171,9 +178,10 @@ const paceMs = (state, normalMs) => (watchingOnly(state) ? EXPERIENCE.slice.outM
 const ui = {
   render: rerender,
   say: (p, event) => state.slice?Promise.resolve():say(p, event),
-  async step() {
+  async step(_session, movingPlayer) {
     rerender();
-    await wait(state.slice?paceMs(state, EXPERIENCE.slice.stepMs):EXPERIENCE.stepMs);
+    const sliceStepMs = movingPlayer?.controller === 'ai' ? EXPERIENCE.slice.aiStepMs : EXPERIENCE.slice.stepMs;
+    await wait(state.slice ? paceMs(state, sliceStepMs) : EXPERIENCE.stepMs);
     // 移动途中触发的金钱/状态台词也会先播完，再走下一格。
     await flushSpeech();
   },

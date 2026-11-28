@@ -10,7 +10,7 @@ const players = [
   { id: 'a', name: '甲', controller: 'ai' },
   { id: 'b', name: '乙', controller: 'ai' },
 ];
-const base = () => ({ players, slice: { history: [], assetByDay: [] }, map: { plots: [] }, config: { dayLimit: 16 } });
+const base = () => ({ players: players.map(p => ({...p})), slice: { history: [], assetByDay: [] }, map: { plots: [] }, config: { dayLimit: 16 } });
 
 const mkDay = (day, h, a, b) => ({ day, assets: { h, a, b } });
 
@@ -43,7 +43,7 @@ test('开局即落后：标 fromStart，不包装成“转向”', () => {
   // 文案已分三档，不再有“开局时你就落后”这一种说法（那是分档前）”。
   // 这里只需确定：给了首日天数，且没说成“从第 N 天起落到…”（那会暗示有个转折）。
   const line = gapTurningLine(s);
-  assert.ok(line.includes('第 1 天'));
+  assert.match(line, /第 <b>1 天<\/b>就落后/);
   assert.ok(!line.includes('起落到'), '开局即落后不该被说成“从第 N 天起落到”');
 });
 
@@ -83,15 +83,15 @@ test('离场屏真的把这一句渲染进去（不是只导出个函数）', ()
   s.winnerTeam = players[1].team;
   s.properties = {};
   const html = sliceResults(s);
-  assert.ok(html.includes('第 2 天'), '离场屏正文里必须有这个天数');
+  assert.match(html, /data-rank-trail>[^<]*第 <b>2 天<\/b>落到第 2 名/);
   assert.ok(html.includes('落到第 2 名'));
 });
 
 // #646 补：开局即落后不能一句“之后没反超过”带过。
 // take 风格实测 6/6 局都是第 1 天落后，那句对那个风格是废话。
-test('开局即落后、但曾爬上去且保住名次：说差距走向，不说“又落到第 N 名”', () => {
+test('开局即落后、曾短暂并列第二：终局不误报为第二', () => {
   const s = base();
-  // 第1天第3名(90) → 第3天追平第2名(100, 并列算第2) → 终局仍是第2名，
+  // 第1天第3名(80) → 第3天追平第2名(100, 并列算第2) → 终局第3名，
   // 但差距从 20000 拉到 60000。
   // 上一版我写成 120/100/110 —— 那 120 其实是第 1 名，不是第 2 名。数据自己算错了。
   s.slice.assetByDay = [mkDay(1, 80, 100, 120), mkDay(2, 90, 100, 120),
@@ -102,30 +102,28 @@ test('开局即落后、但曾爬上去且保住名次：说差距走向，不�
   assert.equal(hit.bestRank, 2, '第3天追平100后，只有160高于我 ⇒ 第2名');
   assert.equal(hit.bestDay, 3);
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
-  assert.ok(line.includes('第 3 天追到第 2 名'), '必须指出爬上去过');
-  assert.ok(line.includes('差距反而从'), '名次保住但差距扩大要说出来');
+  assert.match(line, /第 1 天就落后 40（第 3 名）.*第 4 天日终第 3 名（落后 60）/);
   assert.ok(!/又落到第\s*2\s*名/.test(line), '名次没变不许说“又落到”——那是语病');
 });
 
-test('开局即落后、从未爬上去：说“一直没反超过”，并给首末两个差距', () => {
+test('开局即落后、从未爬上去：给首末两个真实差距，不捏造反超', () => {
   const s = base();
   s.slice.assetByDay = [mkDay(1, 90, 100, 110), mkDay(2, 90, 105, 110), mkDay(3, 71, 110, 110)];
   const hit = firstFallBehindDay(s);
   assert.equal(hit.fromStart, true);
   assert.equal(hit.bestRank, 3, '从未爬上去，最好名次就是第 1 天那个');
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
-  assert.ok(line.includes('一直没反超过'));
-  assert.ok(line.includes('第 1 天就落后'));
-  assert.ok(line.includes('结束时落后'));
+  assert.match(line, /第 1 天就落后 20.*第 3 天日终第 3 名（落后 39）/);
+  assert.doesNotMatch(line, /追平|领先/);
 });
 
-test('第 1 天领先后来落下（现有档）：仍说“之前一直在第一位”', () => {
+test('第 1 天领先后来落下：指出掉下去的当天和金额', () => {
   const s = base();
   s.slice.assetByDay = [mkDay(1, 100, 90, 80), mkDay(2, 105, 90, 80), mkDay(3, 106, 130, 80)];
   const hit = firstFallBehindDay(s);
   assert.equal(hit.day, 3);
   assert.equal(hit.fromStart, undefined);
-  assert.ok(gapTurningLine(s).includes('之前一直在第一位'));
+  assert.match(gapTurningLine(s), /第 <b>3 天<\/b>落到第 2 名（落后 24）/);
 });
 
 // #646 修真缺陷：第一档曾无条件说「之前一直在第一位」，
@@ -141,11 +139,11 @@ test('曾爬到第1名但不是从开局就领先：不许说“之前一直在�
   assert.equal(hit.bestDay, 2);
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
   assert.ok(!line.includes('之前一直在第一位'), '第1天不是第一，就不许说“一直在第一位”');
-  assert.ok(line.includes('曾爬到过第 1 名'), '要说出曾爬到过哪里');
+  assert.match(line, /第 2 天升到第一（独自领先）。*|第 2 天升到第一（独自领先）；第 3 天又落到第 2 名/);
   assert.ok(line.includes('第 2 天'));
 });
 
-test('第1天确实是第一、掉下去就再没回去：说“之前一直在第一位”是对的', () => {
+test('第1天确实是第一、掉下去就再没回去：给最终名次，不假报回升', () => {
   const s = base();
   // 注意：不能中途又回第一，否则会走“往返”分支（那也是对的，但不是这条要验的）。
   s.slice.assetByDay = [mkDay(1, 120, 100, 90), mkDay(2, 110, 130, 90), mkDay(3, 100, 140, 90)];
@@ -155,7 +153,7 @@ test('第1天确实是第一、掉下去就再没回去：说“之前一直在�
   // 第3天 100 vs 甲140 / 乙90 ⇒ 只有甲高于我 ⇒ 第2名（先前写成 3 是我算错）。
   assert.equal(hit.finalRank, 2);
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
-  assert.ok(line.includes('之前一直在第一位'), '第1天确实第一，这句话成立');
+  assert.match(line, /第 2 天落到第 2 名（落后 20）.*第 3 天日终第 2 名（落后 40）/);
   assert.ok(!line.includes('又回到过第一'), '没回去过就不许说回去过');
 });
 
@@ -178,8 +176,7 @@ test('掉下去又回第一：必须说结尾回到了第一，否则玩家以�
   s.slice.assetByDay = [mkDay(1, 80, 100, 90), mkDay(2, 120, 100, 90),
     mkDay(3, 110, 130, 90), mkDay(4, 200, 130, 90)];
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
-  assert.ok(line.includes('又回到第一位'), '必须说结尾回到第一');
-  assert.ok(line.includes('保持到结束'));
+  assert.match(line, /第 2 天升到第一.*第 3 天又落到第 2 名.*第 4 天日终独自领先/);
 });
 
 test('第1天第一→掉→回第一→又掉：说出来回，不能只说首次落下', () => {
@@ -192,7 +189,7 @@ test('第1天第一→掉→回第一→又掉：说出来回，不能只说首�
   assert.equal(hit.finalRank, 2);
   assert.equal(hit.finalGap, 10);
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
-  assert.ok(line.includes('又回到过第一'), '中途回去过要说');
+  assert.match(line, /第 3 天重回第一.*第 4 天又落到第 2 名/);
   assert.ok(line.includes('落后 10'), '终局差距要用终局值，不是首次落下的 20');
 });
 
@@ -268,11 +265,13 @@ test('不变量：文案里的天数/金额/名次都能追溯到 assetByDay', (
 // 玩家读到会以为还有翻盘可能。
 test('人类破产：说“第 N 天资金耗尽出局”，不说“结束时落后多少”', () => {
   const s = base();
+  s.players = s.players.map(p => ({...p, alive: p.controller !== 'human', ...(p.controller === 'human' ? { eliminatedDay: 9 } : {})}));
   s.slice.assetByDay = [mkDay(1, 62000, 58000, 62000), mkDay(2, 62000, 62000, 62000),
     mkDay(3, 56000, 62000, 62000), mkDay(4, 62000, 62000, 62000),
-    mkDay(9, 0, 93400, 65600), mkDay(16, 0, 113600, 59400)];
+    ...[5, 6, 7, 8].map(d => mkDay(d, 62000, 62000, 62000)),
+    mkDay(9, 0, 93400, 65600), ...[10, 11, 12, 13, 14, 15, 16].map(d => mkDay(d, 0, 113600, 59400))];
   const hit = firstFallBehindDay(s);
-  assert.equal(hit.busted, true, '末尾资产 0 且曾 >0 ⇒ 破产');
+  assert.equal(hit.busted, true, '真实退场标记 ⇒ 破产');
   assert.equal(hit.bustDay, 9);
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
   assert.ok(line.includes('第 9 天资金耗尽出局'), '必须说出局日');
@@ -284,7 +283,7 @@ test('并列第一：说“追平/同分”，不说“回到过第一”', () =
   // 第4天三人同分 62000（并列），第6天掉下去
   s.slice.assetByDay = [mkDay(1, 62000, 58000, 62000), mkDay(2, 62000, 62000, 62000),
     mkDay(3, 56000, 62000, 62000), mkDay(4, 62000, 62000, 62000),
-    mkDay(6, 56400, 66000, 69600)];
+    mkDay(5, 62000, 62000, 62000), mkDay(6, 56400, 66000, 69600)];
   const hit = firstFallBehindDay(s);
   assert.equal(hit.bestRank, 1);
   assert.equal(hit.bestAlone, false, '第4天是三人并列，不是独自第一');
@@ -297,8 +296,9 @@ test('时序：说“之前曾爬到/追平”时，引用的天必须早于首�
   const s = base();
   // grow/seed=1 的真实形状：第4/5/8天并列第一，第9天独自第一，但首次落下在...
   // 这里构造：首次落下在第6天，而“独自第一”直到第9天才出现。
-  s.slice.assetByDay = [mkDay(4, 66000, 62000, 66000), mkDay(5, 66000, 62000, 66000),
-    mkDay(6, 60000, 66000, 62000), mkDay(9, 75000, 69000, 66000)];
+  s.slice.assetByDay = [[1,66000,62000,66000],[2,66000,62000,66000],[3,66000,62000,66000],
+    [4,66000,62000,66000],[5,66000,62000,66000],[6,60000,66000,62000],
+    [7,60000,66000,62000],[8,66000,66000,62000],[9,75000,69000,66000]].map(row => mkDay(...row));
   const hit = firstFallBehindDay(s);
   assert.equal(hit.day, 6, '首次落下在第6天');
   const line = gapTurningLine(s).replace(/<[^>]*>/g, '');
