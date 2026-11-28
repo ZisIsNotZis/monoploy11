@@ -1,5 +1,5 @@
 import { startSession, runGame } from './engine/flow.js';
-import { render } from './ui/render.js?v=153';
+import { render } from './ui/render.js?v=154';
 import { CHARACTERS } from './data/characters.js';
 import { BOSSES } from './data/bosses.js';
 import { reachableWithin } from './engine/board-v2.js';
@@ -210,6 +210,7 @@ const ui = {
       active = { prompt, resolve: settle };
       applyPromptToState(prompt);
       rerender();
+      if (state.mapPick?.takeover) root.choice.querySelector('[data-takeover-heading]')?.focus();
       // 键盘续接等气泡播完再做（那时焦点还在原处）；气泡期间已作答就不再抢焦点。
       flushSpeech().then(() => {
         if (!active || active.prompt !== prompt) return;
@@ -336,7 +337,27 @@ const actions = {
   direction(id) { answer(id); },
   diceValue(n) { answer(n); },
   pickCell(id) { answer(id); },
-  pickPlot(id) { const plot = state.map.plots.find(x => x.id === id); if (!plot) return; if (!plotAllowed(plot)) return; answer(state.mapPick?.value === 'street' ? plot.street : id); },
+  pickPlot(id) {
+    const plot = state.map.plots.find(x => x.id === id);
+    const pick = state.mapPick;
+    if (!active || !pick?.plot || !plot || !plotAllowed(plot)) return;
+    if (pick.takeover) {
+      // Keep the target prompt pending: only confirmation can answer it with a plot id.
+      if (pick.quoteId || !pick.takeover.rows.some(row => row.id === id)) return;
+      pick.quoteId = id;
+      rerender();
+      root.choice.querySelector('[data-takeover-heading]')?.focus();
+      return;
+    }
+    answer(pick.value === 'street' ? plot.street : id);
+  },
+  confirmTakeover() {
+    const { takeover, quoteId } = state.mapPick ?? {};
+    const prompt = active?.prompt;
+    if (prompt?.type !== 'target' || prompt.cardId !== 'buyland' || !quoteId ||
+        !takeover?.rows.some(row => row.id === quoteId)) return;
+    answer(quoteId);
+  },
   chooseBig(type) { answer(type); },
   magic(id) { answer({ id }); },
   lottery(number) { answer({ action: 'buy', number }); },

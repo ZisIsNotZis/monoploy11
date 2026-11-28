@@ -193,7 +193,7 @@ function renderBoard(el, state, currentP, actions) {
     const frontage = state.map.nodes.filter(n => n.adjacentPlots?.includes(plot.id)).length;
     const status = owner ? `${owner.name} Lv.${pr.level}` : (pr?.level > 0 ? `无主已建 Lv.${pr.level}` : '无主空地');
     const title = `${name}${pr?.bigType ? `（${BIG_NAME[pr.bigType]}）` : ''}｜${status}｜标价 ${buyPrice(state, plot.id).toLocaleString()}${frontage ? `｜${frontage} 个入口` : ''}`;
-    const pickPlot = state.mapPick?.plot;
+    const pickPlot = state.mapPick?.plot && !state.mapPick.quoteId;
     const filter = state.mapPick?.filter;
     const filterPlayer = state.players.find(q => q.id === state.mapPick?.playerId);
     let pickAllowed = true;
@@ -207,34 +207,15 @@ function renderBoard(el, state, currentP, actions) {
       pr?.closed > 0 ? `<b class="mark stop">停${pr.closed}</b>` : '',
       pr?.inflate > 0 ? `<b class="mark inflate">涨${pr.inflate}</b>` : '',
     ].join('');
-    // #3332：收购候选四个都是 10,000，价一样 —— 只写着价就等于什么也没区分。
-    // 实测这四个的平均结局是 5.0% / 5.3% / 19.3% / 19.3%（n=300，同种子）；
-    // 差别全在「这条街有人走吗」。所以角标改成「价 · 每局大概能收多少」，
-    // 数与卡面/面板同源（takeoverModel → rentFor × 实测被踩频率）。
-    const takeRow = state.mapPick?.cardId === 'buyland' && state.mapPick?.takeover
-      ? state.mapPick.takeover.rows.find(r => r.id === plot.id) : null;
-    // 收购候选的价全都一样（都是 10,000），所以这里印价等于没印；印**每局大概能收多少**
-    // —— 那才是这四个候选真正不同的地方。价在面板里逐条列着。
-    // #3333：角标只印**我这块**每局收多少（perGame），不印 perGame+siblingPerGame。
-    // 角标只有一格宽，两个数塞不下；而把「他少收」并进来会让人以为那块地的租金值这个数。
-    // 两项都在面板里分开写（那里有位置说清是谁的）。
-    // #3333（用户报的那一屏带出来的第二处）：选收购目标时，**地图上每一块**都在印价 ——
-    // 自己的两间、无主地、书屋，全都写「收 10,000」。而这张卡只收「别人已开张的小店」，
-    // 那些地根本不是候选（它们是 pick-blocked 的灰色块）。印价等于告诉玩家可以点。
-    //
-    // 修法：只给**真候选**（takeRow 存在的那几块）印数；其余保留归属与状态，不印价。
-    // 不是隐藏信息 —— 标价在 title 里、买/收购别处都有；这里只是不再声称那一块能收。
-    // 非候选（自己的店、无主地、书屋）只写它**本来**是什么 —— 租金 / 可买价 / 开售日，
-    // 那是地图一直都在提供的信息，不是这张卡的报价。写一排「不能收」虽然不假，
-    // 但九块都写一遍会把地图变成噪音，而且玩家真正要比较的是四块候选之间的关系。
-    // 收购报价只出现在真候选上（takeRow），与面板同一个数。
+    // Only selectable shops show the rent estimate, never unowned plots or the bookstore.
+    const takeRow = pickPlot && state.mapPick?.takeover?.rows.find(r => r.id === plot.id);
     const captionValue = state.slice && !owner && state.day < (plot.availableFromDay ?? 1)
       ? `第 ${plot.availableFromDay} 天开售`
       : takeRow ? `约 +${money(takeRow.perGame)}`
       : owner ? (pr.closed ? '停租' : `租 ${money(rentFor(state, plot.id))}`)
       : `购 ${money(buyPrice(state, plot.id))}`;
     const level = plot.big ? '' : (pr?.level > 0 ? `<span class="lvp">${'•'.repeat(Math.min(5, pr.level))}</span>` : '');
-    return `<div class="prop ${plot.big ? 'bigprop' : ''} ${plot.name === '中央大酒店' ? 'grand' : ''} ${pr && !owner ? 'unowned' : ''} ${pickClass} ${pr ? (pr.level > 0 ? 'built' : 'empty-ground') : ''}" data-plot="${plot.id}"${pickPlot && pickAllowed ? ` data-pick-plot="${plot.id}"` : ''} title="${title}"
+    return `<div class="prop ${plot.big ? 'bigprop' : ''} ${plot.name === '中央大酒店' ? 'grand' : ''} ${pr && !owner ? 'unowned' : ''} ${pickClass} ${pr ? (pr.level > 0 ? 'built' : 'empty-ground') : ''}" data-plot="${plot.id}"${state.mapPick?.quoteId === plot.id ? ' data-takeover-selected' : ''}${pickPlot && pickAllowed ? ` data-pick-plot="${plot.id}"` : ''} title="${title}"
       style="left:${x + 1}px;top:${y + 1}px;width:${w - 2}px;height:${h - 2}px;border-color:${owner?.color ?? '#3a404b'};background:${owner ? owner.color + '22' : '#181c22'}">
       <div class="picon">${glyphSvg}</div>${level}${marks}${state.slice?`<span class="plot-caption">${name}<br>${owner?.name??'无主'}<br><b>${captionValue}</b></span>`:''}
     </div>`;
@@ -535,6 +516,38 @@ function renderSuperdice(el, state, p, actions, nums) {
   el.querySelector('[data-superdice-cancel]').onclick = () => actions.diceValue(null);
 }
 
+function renderTakeover(el, p, pick, actions) {
+  const rows = pick.takeover.rows;
+  const quote = rows.find(r => r.id === pick.quoteId);
+  if (quote) {
+    el.innerHTML = `<section class="takeover-panel" aria-labelledby="takeover-title">
+      <h3 id="takeover-title" tabindex="-1" data-takeover-heading>收购 · ${quote.name}</h3>
+      <p>成交价 <strong>${money(quote.cost)}</strong> · 付给${quote.seller}</p>
+      <p>预估租金 <strong>每局约 ${money(quote.perGame)}</strong>（不扣成本）</p>
+      ${quote.siblingPerGame > 0 ? `<p>同街对手每局约少收 ${money(quote.siblingPerGame)}</p>` : ''}
+      <p class="takeover-note">成交后现金剩 ${money(p.cash - quote.cost)}，用 1 张收购卡。</p>
+      <div class="takeover-actions">
+        <button type="button" data-act="cancel-pick">取消</button>
+        <button type="button" data-takeover-confirm>确认收购</button>
+      </div>
+    </section>`;
+    el.querySelector('[data-takeover-confirm]').onclick = () => actions.confirmTakeover();
+  } else {
+    el.innerHTML = `<section class="takeover-panel" aria-labelledby="takeover-title">
+      <h3 id="takeover-title" tabindex="-1" data-takeover-heading>收购 · 选择店铺</h3>
+      <p class="takeover-note">点店名或地图看报价。确认才扣款、用卡。</p>
+      <ul class="takeover-list">${rows.map(r => `<li><button type="button" data-takeover-plot="${r.id}">
+        <span class="takeover-shop"><b>${r.name}</b> <span>成交价 ${money(r.cost)}</span></span>
+        <span>租金每局约 ${money(r.perGame)}</span>
+        ${r.siblingPerGame > 0 ? `<span>对手每局约少收 ${money(r.siblingPerGame)}</span>` : ''}
+      </button></li>`).join('')}</ul>
+      <div class="takeover-actions"><button type="button" data-act="cancel-pick">取消</button></div>
+    </section>`;
+    el.querySelectorAll('[data-takeover-plot]').forEach(b => b.onclick = () => actions.pickPlot(b.dataset.takeoverPlot));
+  }
+  el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');
+}
+
 function renderChoice(el, state, p, actions) {
   resetOverflowHint(el);
   if (state.phase === 'over') {
@@ -551,6 +564,7 @@ function renderChoice(el, state, p, actions) {
     return;
   }
   if (state.mapPick) {
+    if (state.mapPick.takeover) return renderTakeover(el, p, state.mapPick, actions);
     const name = state.slice?sliceCardName(state.mapPick.cardId):(state.mapPick?.label ?? CARD_DEFS[state.mapPick.cardId]?.name ?? '卡片');
     // #741：旺季/停业是「选一条街」，后果取决于这条街归谁，而且两张卡方向相反——
     // 「对手 2 间、你 0 间」的街上开旺季是帮对手，停业才是压对手。
@@ -598,27 +612,6 @@ function renderChoice(el, state, p, actions) {
       return;
     }
     const hint = state.mapPick?.plot ? '直接点地图上的地产选择目标' : '直接点地图上高亮的路面';
-    // #3332：收购的四个候选**价一样、等级一样、标称租一样**，只写着价就等于什么也没说。
-    // 实测（take，seed 1–300，只改买哪一间）：晚风街 5.0%/5.3%，灯火街 19.3%/19.3%。
-    // 差别是「这条街有没有人走」。这里把那个差别摆成一行可比的数。
-    const take = state.slice && state.mapPick?.cardId === 'buyland' && state.mapPick?.takeover
-      ? state.mapPick.takeover : null;
-    const takeLines = take ? take.rows.map(r => {
-      const who = r.seller ? `从${r.seller}` : '收购';
-      // #3333（用户当场抓到的那处）：这里原来写「每局约 +2,078，另压对手 800」，
-      // 而 2,078 里**已经含**那 800，且 800 是「对手每次」的单次量、不是每局。
-      // 读起来是「多赚 2,078，再额外压 800」——一个数重复了一次，两个数单位还不同。
-      //
-      // 现在拆成两笔**同量纲（都是每局）且互不包含**的账：
-      //   我：我这块每局约收 N（rentMine × 每局被踩次数）
-      //   他：对手同街另一块每局约少收 M（每次少收 × 它自己的每局被踩次数）
-      // 比较时看两者之和（排序用的也是它），但屏上不把它们相加成一个数就完事 ——
-      // 「你多赚」和「他少收」对胜负的作用不同，混成一个数会让人以为那 800 是白得的。
-      const mine = `我这块每局约 +${money(r.perGame)}`;
-      const theirs = r.siblingPerGame > 0 ? `他少收约 ${money(r.siblingPerGame)}` : '';
-      // 店名自己已经含街名（「灯火街茶铺」），不再前缀一次街名，否则一行里写两遍。
-      return `<li>${r.name} ${money(r.cost)}（${who}）<b>${mine}</b>${theirs ? ` · ${theirs}` : ''}</li>`;
-    }).join('') : '';
     // #1398：翻修选目标要写「升完多少」。原先只说「升 1 级」，地图角标只说**当前**租，
     // 两个候选都写「租 2,800」，玩家看不出升完差多少。
     // 实测（同一帧 A/B）：加这一行面板长 31px、取消键仍可命中、角标被盖 0 / 地产块点不到 0。
@@ -626,7 +619,6 @@ function renderChoice(el, state, p, actions) {
       ? upgradeAfterLine(state, p, state.mapPick.plotIds ?? [])
       : '';
     el.innerHTML = `<h3>${name}</h3><p class="hint">${state.slice?sliceCardDescription(state.mapPick.cardId)+'<br>':''}${hint}</p>`
-      + (takeLines ? `<ul class="street-card">${takeLines}</ul>` : '')
       + (upg ? `<p class="hint" data-upgrade-after>${upg}</p>` : '')
       + `<button data-act="cancel-pick">取消</button>`;
     el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');

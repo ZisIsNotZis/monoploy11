@@ -44,11 +44,11 @@ class Element {
 const strip = s => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 // 渲染收购选目标那一屏：直接搭出 main.js 在该提示下会设的 mapPick 形状。
-function pickerHtml(state, player) {
-  const ids = ['3,1', '4,1', '3,9', '4,9', '11,6', '11,7'];
+function pickerHtml(state, player, quoteId) {
+  const takeover = takeoverModel(state, player);
   state.mapPick = {
     plot: true, value: 'plot', playerId: player.id, cardId: 'buyland',
-    plotIds: ids, takeover: takeoverModel(state, player),
+    plotIds: takeover.rows.map(r => r.id), takeover, quoteId,
   };
   state.pending = { type: 'target', kind: 'plot', cardId: 'buyland' };
   const root = { system: new Element(), players: new Element(), board: new Element(), log: new Element(),
@@ -63,7 +63,7 @@ test('#3333 收购屏不把「我多赚」和「他少收」拼成一份收益�
   const state = fresh();
   const me = state.players[0];
   const model = takeoverModel(state, me);
-  const { html, text } = pickerHtml(state, me);
+  const { text } = pickerHtml(state, me);
 
   // ① 旧写法：`每局约 +2,078，另压对手 800` —— 逗号+「另」让它读成两份额外收益。
   assert.ok(!/另压对手/.test(text), `屏上又出现「另压对手」把对手那笔写成额外收益：${text.slice(0, 300)}`);
@@ -79,7 +79,7 @@ test('#3333 收购屏不把「我多赚」和「他少收」拼成一份收益�
 
   // ③ 对手那笔必须带单位词，不能只是一个裸金额
   if (top.siblingPerGame > 0) {
-    assert.ok(/他少收约/.test(text), `对手那笔没有写明是谁少收：${text.slice(0, 300)}`);
+    assert.ok(/对手每局约少收/.test(text), `对手那笔没有写明是谁少收：${text.slice(0, 300)}`);
     assert.ok(text.includes(money(top.siblingPerGame)),
       `屏上找不到对手每局少收 ${money(top.siblingPerGame)}`);
   }
@@ -99,9 +99,25 @@ test('#3333 「每局」这个词只挂在每局量上，单次量不许冒充�
     if (!(r.siblingLoss > 0)) continue;
     // siblingPerGame 已换算；如果屏上印的是 siblingLoss（单次量）而没有「每次」字样，就是单位错。
     if (r.siblingPerGame !== r.siblingLoss) {
-      assert.ok(!new RegExp(`他少收约?\\s*${money(r.siblingLoss).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text)
+      assert.ok(!new RegExp(`对手每局约少收\\s*${money(r.siblingLoss).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text)
         || /每次/.test(text),
         `${r.name}: 屏上把单次量 ${r.siblingLoss} 当成了「他少收约」，没有换算成每局也没写「每次」`);
     }
   }
+});
+
+test('只有选定店铺的报价有确认，且成交价与收租估算分开', () => {
+  const state = fresh();
+  const me = state.players[0];
+  const { rows: [shop] } = takeoverModel(state, me);
+  const targets = pickerHtml(state, me);
+  assert.match(targets.html, /data-takeover-plot=/);
+  assert.doesNotMatch(targets.html, /data-takeover-confirm/);
+  const quote = pickerHtml(state, me, shop.id);
+  assert.ok(quote.text.includes(`成交价 ${money(shop.cost)} · 付给${shop.seller}`));
+  assert.ok(quote.text.includes(`预估租金 每局约 ${money(shop.perGame)} （不扣成本）`));
+  assert.ok(quote.text.includes(`成交后现金剩 ${money(me.cash - shop.cost)}，用 1 张收购卡。`));
+  assert.match(quote.html, /data-takeover-confirm/);
+  assert.match(quote.html, /data-act="cancel-pick"/);
+  assert.doesNotMatch(quote.board, /data-pick-plot=/);
 });

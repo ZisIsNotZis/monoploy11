@@ -49,6 +49,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 停业和旺季的选街预览列出各店租金合计。实际踩到一家店时，按该店的租金结算。[复验](docs/evidence/STREET-RENT.md)
 
+收购时，从地图或店名选中店铺都会先打开报价。报价列出成交价、每局预估租金、成交后现金和所需卡牌，确认后才成交。[复验](docs/evidence/ACQUISITION-QUOTE.md)
+
 ## 看一局怎么改变
 
 街角生意的收摊首屏会回顾本局真正兑现的一两步。可以看到哪次停业实际免租、哪次定步买下了后来收租的店。 [手机实局与复跑](docs/evidence/SETTLEMENT-RECAP.md)
