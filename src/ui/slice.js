@@ -255,6 +255,31 @@ export function turnCauseLine(last, humanName) {
   return rest > 0 ? `${shown} 等 ${items.length} 笔` : shown;
 }
 
+// #4030：动作屏上那句「还能用 N 张卡」在**手牌是空的时候**是空的。
+// 实测（.scratch/4030/handprobe.mjs，grow/take/cross × seed 1–6）：18 局里 12 局会出现
+// 「手上 0 张、额度还剩 1」的动作回合 —— 第一次就在第 2–3 天。玩家看到的是一句
+// 「还能用 2 张卡」，屏幕上一个能用的卡都没有，只能猜是自己没找到。
+// 所以这句话只在**真有牌可打**时才报额度；空手时改说这一刻的真话：没有牌，下一步是掷骰/出发，
+// 下一次补给在第几天。只读 player.cards / sliceCardsUsed / day，不改任何状态。
+export function cardBudgetLine(state, player) {
+  if (!state?.slice || !player) return '';
+  // 额度只描述**你**的手牌。对手回合里 p 是对手，报它的张数就是在你的动作行里说别人的事。
+  if (player.controller !== 'human') return '';
+  const left = Math.max(0, 2 - (player.sliceCardsUsed ?? 0));
+  // 空手：不再提「张卡」。这一行在掷骰键旁边，说的必须是此刻能做的那一件事。
+  if (!player.cards?.length) return '手里没有卡了';
+  // 牌比额度少时按牌数报：报额度会让玩家去找一张并不存在的卡（#4030 第 3 天正是如此）。
+  return `还能用 ${Math.min(left, player.cards.length)} 张卡`;
+}
+
+// 空手时决策面板要说的整句话：这一步做什么、下一次补给在第几天。
+// 有牌时返回 '' —— 那句已经由 cardBudgetLine 与后面的补给行说完了，不重复。
+export function emptyHandLine(state, player) {
+  if (!state?.slice || !player || player.cards?.length) return '';
+  const next = state.day >= 16 ? '本局不再发牌。' : `下一次补给在第 ${1 + 3 * Math.ceil(state.day / 3)} 天。`;
+  return `手里没有卡了：${player.diceValue == null ? '掷骰前进' : '按「出发」'}，${next}`;
+}
+
 // #3391t：玩家要能看见「营业进项真的入账了」。
 // 判据必须来自引擎的累计（sliceStats.business，只有 settleStreetBusiness 会写），
 // 而不是我从地图重算 —— 重算会掩盖「规则没开/没发」这种沉默（我在这一片反复犯的错）。
@@ -363,7 +388,9 @@ export function renderSliceInsight(el,state,p) {
     <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
     ${businessLine(state,human)}
     ${state.day<4?'<p class="hint">街心书屋第 4 天开售，标价 26,000。先经营，或留钱抢位置。</p>':bookHint}
-    ${!state.over&&p.controller==='human'&&state.phase==='action'?`<p class="hint">还能用 ${Math.max(0,2-(p.sliceCardsUsed??0))} 张卡，随后${p.diceValue == null ? '掷骰' : '按「出发」'}。下次补给：${state.day>=16?'本局最后一天':`第 ${1+3*Math.ceil(state.day/3)} 天`}。<br>翻修 → 旺季；停业 → 定步。也可以留牌等时机。</p>`:''}${report}`;
+    ${!state.over&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
+      ? `${cardBudgetLine(state,p)}，随后${p.diceValue == null ? '掷骰' : '按「出发」'}。下次补给：${state.day>=16?'本局最后一天':`第 ${1+3*Math.ceil(state.day/3)} 天`}。<br>翻修 → 旺季；停业 → 定步。也可以留牌等时机。`
+      : emptyHandLine(state,p)}</p>`:''}${report}`;
 }
 
 // #574：把「账面回本」落到「本局真回本了吗」。
@@ -1526,7 +1553,15 @@ export function sliceResults(state) {
   const winner=rank.find(p=>p.team===state.winnerTeam)??rank[0];
   const gap=assetsOf(state,winner)-assetsOf(state,human);
   const moments=sliceRecapMoments(state,human);
+  // #4030：结算屏在窄屏上是 519px 高的内嵌滚动容器（内容 985px），外层页面滚不动。
+  // 普通触摸路径下，玩家要先滑过排名表、这局回看、逐日差距、回本表，才能碰到
+  // 「复盘建议」（下一局最有用的那一句）。试玩里玩家是用脚本设 scrollTop 才看到它的。
+  // 所以把两样决定「要不要再来一局」的东西提到表格前面：
+  //   ① 复盘建议（一句，本局算出来的下一手）；② 下一局开局选择与按钮。
+  // 数字与文案一字不改，只改它们与长表格的先后 —— 屏幕上第一屏就能看到并直接点。
+  const advice = nextGameLine(state);
   return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
+    ${advice ? `<p class="hint" data-next-game>复盘建议：${advice}</p>` : ''}
     ${nextOpeningChoice(state, human)}
     <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
     ${moments.length ? `<section class="slice-recap" aria-labelledby="slice-recap-title"><h4 id="slice-recap-title">这局，你做了什么</h4>${moments.map(({day,text})=>`<p><b>第 ${day} 天</b> · ${text}</p>`).join('')}</section>` : ''}
@@ -1534,6 +1569,5 @@ export function sliceResults(state) {
     <p class="hint">资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000。</p>
     <p>你收租 ${money(human.sliceStats.rentEarned)}，付租 ${money(human.sliceStats.rentPaid)}，用了 ${human.sliceStats.cardsPlayed} 张卡，完成 ${human.sliceStats.takeovers} 次接盘。</p>
     ${stepPaybackSection(state)}
-    <details><summary>回看你改变局面的回合</summary>${state.slice.history.filter(h=>h.playerId===human.id&&(h.operatingReceipt||h.cardsPlayed||h.money!==0)).map(recapTurn).join('')}</details>
-    <p class="hint" data-next-game>复盘建议：${nextGameLine(state)}</p>`;
+    <details><summary>回看你改变局面的回合</summary>${state.slice.history.filter(h=>h.playerId===human.id&&(h.operatingReceipt||h.cardsPlayed||h.money!==0)).map(recapTurn).join('')}</details>`;
 }

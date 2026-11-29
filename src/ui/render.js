@@ -7,7 +7,7 @@ import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, nextTurnWords, nextTurnStreetNames, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
-import { renderSliceInsight, sliceResults, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=155';
+import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=155';
 import { buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';
@@ -1065,7 +1065,11 @@ function renderHand(root, state, p, actions, opts = {}) {
     const fixed = atDecision ? p.diceValue : null;
     const closed = atDecision ? closedShopNotice(state, p) : '';
     const rollLabel = fixed == null ? '掷骰 · 1–6 步' : `出发 · 固定 ${fixed} 步`;
-    root.dice.innerHTML=`${closed}<button data-roll="1" ${closed ? 'aria-describedby="closed-shops" ' : ''}${canRoll?'':'disabled'}>${rollLabel}</button>${operateBtn}<span class="hint">还能用 ${Math.max(0,2-(p.sliceCardsUsed??0))} 张卡</span>`;
+    // #4030 复核抓到的第二处：这句额度原先拿的是**当前行动者**的 p —— 对手回合里
+    // 它就是对手的手牌，却贴在你那颗灰掉的掷骰键旁边（真机：第 3 天「还能用 1 张卡」，
+    // 而轮到你时一张都没有）。所以判断收在 cardBudgetLine 里：不是人类座位就返回 ''。
+    const budget = cardBudgetLine(state, p);
+    root.dice.innerHTML=`${closed}<button data-roll="1" ${closed ? 'aria-describedby="closed-shops" ' : ''}${canRoll?'':'disabled'}>${rollLabel}</button>${operateBtn}${budget?`<span class="hint">${budget}</span>`:''}`;
     root.dice.querySelector('[data-roll]').onclick=event=>actions.roll(1,event);
     const opBtn = root.dice.querySelector('[data-operate]');
     if (opBtn) opBtn.onclick = () => actions.operate();
