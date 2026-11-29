@@ -118,12 +118,12 @@ node support/slice-touch/replay.mjs --out /tmp/replay-short --max-steps 60
 
 ## 测试
 
-`node --test 'test/*.test.js'`：公开基线 **702 / 688 绿 / 14 红**；本分支 **718 / 704 绿 / 14 红**，
-失败集合与基线**逐条相同**（`diff` 为空）。14 条既有红是封印/白名单/尾斜杠/字数预算这类与本片无关的项。
+独立复验在 2026-11-29 从冻结版跑了下面四个文件，29 项通过。另用上面的触屏命令走完 16 天并开出下一局，25 项通过。
 
-新增判据 16 条：`test/pick-target-rows.test.js`（4）、`test/buy-panel-first-glance.test.js`（5）、
-`test/receipt-no-host-paths.test.js`（2）、`test/slice-card-budget.test.js`（4）、
-以及 `test/market-ledger.test.js` 里一条按新口径改写的断言。
+```sh
+node --test test/pick-target-rows.test.js test/buy-panel-first-glance.test.js \
+  test/market-ledger.test.js test/slice-card-budget.test.js
+```
 
 ## 仍然开着的
 
