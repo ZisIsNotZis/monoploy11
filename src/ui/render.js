@@ -1101,19 +1101,32 @@ function renderHand(root, state, p, actions, opts = {}) {
       ? `<button data-operate="1" class="operate-btn" ${canRoll && !offer.blocked ? '' : 'disabled'} title="${offer.blocked ? `${offer.street} 己方店面停业中，今天开门没有进项` : `留在 ${offer.street}，本回合不移动、不过起点、不落地`}">开门营业 +${money(offer.amount)} · 不走</button>`
       : '';
     const atDecision = state.phase === 'action' && p.controller === 'human';
+    // #4071：custody（在押/停留）的回合引擎不问任何决定，旧屏却把掷骰键与手牌画成可用，
+    // 点击被 `if (!active) return` 吞掉。实测 120 局 grow：这样的帧 157 个，引擎提问 0 次。
+    const custody = atDecision ? state.custody : null;
+    // #4071 复核：已出局的人类座位轮到自己的那一回合，骰键与手牌也是灰的（引擎不问决定），
+    // 但键上仍写「掷骰 · 1–6 步」—— 一颗写着自己功能、又点不动的键。
+    // 窄屏 360 上侧栏会被压到十几像素，这颗键是那句话唯一读得到的地方（同 custody 的做法），
+    // 所以出局也在这里说：局还没结束、但没有你的动作。
+    // 不能用 atDecision 当闸：出局座位的 phase 是 'move'（beginTurn 对 !alive 直接返回），
+    // 挂在 phase==='action' 上这段就是死代码 —— 我第一版正是如此，重跑仍旧写着「掷骰」。
+    const knockedOut = state.slice && !state.over && p.controller === 'human' && p.alive === false;
     const fixed = atDecision ? p.diceValue : null;
-    const closed = atDecision ? closedShopNotice(state, p) : '';
-    const rollLabel = fixed == null ? '掷骰 · 1–6 步' : `出发 · 固定 ${fixed} 步`;
+    const closed = atDecision && !custody ? closedShopNotice(state, p) : '';
+    const rollLabel = custody
+      ? (custody.inGame === false ? `${custody.name}中 · 本局结束前不能动` : `${custody.name}中 · 第 ${custody.movesOnDay} 天能动`)
+      : knockedOut ? '已出局 · 这回合没有你的动作'
+      : fixed == null ? '掷骰 · 1–6 步' : `出发 · 固定 ${fixed} 步`;
     // #4030 复核抓到的第二处：这句额度原先拿的是**当前行动者**的 p —— 对手回合里
     // 它就是对手的手牌，却贴在你那颗灰掉的掷骰键旁边（真机：第 3 天「还能用 1 张卡」，
     // 而轮到你时一张都没有）。所以判断收在 cardBudgetLine 里：不是人类座位就返回 ''。
-    const budget = cardBudgetLine(state, p);
-    root.dice.innerHTML=`${closed}<button data-roll="1" ${closed ? 'aria-describedby="closed-shops" ' : ''}${canRoll?'':'disabled'}>${rollLabel}</button>${operateBtn}${budget?`<span class="hint">${budget}</span>`:''}`;
+    const budget = custody || knockedOut ? '' : cardBudgetLine(state, p);
+    root.dice.innerHTML=`${closed}<button data-roll="1" ${custody ? 'data-custody="1" ' : ''}${knockedOut ? 'data-out="1" ' : ''}${closed ? 'aria-describedby="closed-shops" ' : ''}${canRoll && !custody && !knockedOut ?'':'disabled'}>${rollLabel}</button>${operateBtn}${budget?`<span class="hint">${budget}</span>`:''}`;
     root.dice.querySelector('[data-roll]').onclick=event=>actions.roll(1,event);
     const opBtn = root.dice.querySelector('[data-operate]');
     if (opBtn) opBtn.onclick = () => actions.operate();
     // #1398：卡面写这一局此刻的数（sliceCardLine 内部只调 supplyWorth，不改 state）。
-    root.cards.innerHTML=p.controller==='ai'?'<p class="hint">留意对手改造了哪条街，等轮到你时再作打算。</p>':p.cards.map((id,i)=>{const valid=!['worker','buyland'].includes(id)||sliceTargetIds(state,p,id).length;return `<button class="slice-card" data-card="${i}" ${canRoll&&(p.sliceCardsUsed??0)<2&&valid?'':'disabled'}><b>${sliceCardName(id)}</b><span>${sliceCardLine(state,p,id)}</span>${valid?'':'<em>现在没有合法目标</em>'}</button>`;}).join('');
+    root.cards.innerHTML=p.controller==='ai'?'<p class="hint">留意对手改造了哪条街，等轮到你时再作打算。</p>':knockedOut?'<p class="hint">你已出局 · 剩下的回合只能看。</p>':p.cards.map((id,i)=>{const valid=!['worker','buyland'].includes(id)||sliceTargetIds(state,p,id).length;return `<button class="slice-card" data-card="${i}" ${canRoll&&!custody&&(p.sliceCardsUsed??0)<2&&valid?'':'disabled'}><b>${sliceCardName(id)}</b><span>${sliceCardLine(state,p,id)}</span>${valid?'':'<em>现在没有合法目标</em>'}</button>`;}).join('');
     root.cards.querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>actions.card(+b.dataset.card));return;
   }
   const n = p.cards.length;

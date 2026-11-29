@@ -248,13 +248,15 @@ export function quietTurnLine(last, humanName) {
     // 实测 683 帧里正好 1 帧是这种（seed 14 grow D5「从监狱出来后又被跳过」）。
     // 不说原因就只剩「资金 +0 · 资产 +0」，而日志里明明写着为什么。
     // 匹配前先去掉名字：mine 里每一行都以玩家名开头。
-    const skip = mine.map(l => /^(在\S+?中|停留|正在\S+?)，跳过本回合/.exec(l.slice(humanName.length).trim())).find(Boolean);
+    // #4071：日志现在多两种形状 ——「在监狱中（还剩 1 回合），跳过本回合」与
+    // 「这回合仍在监狱，跳过本回合；下一回合能动」，所以按状态词认，
+    // 不再要求逗号紧跟「中」字（旧正则在新句上认不出任何一条）。
+    const skip = mine.map(l => /^(在\S+?中|这回合仍在\S+|停留|正在\S+?)(（[^）]*）)?，跳过本回合/.exec(l.slice(humanName.length).trim())).find(Boolean);
     return skip ? `${skip[1]}；这回合钱没动` : null;
   }
   // 有后果时用它替掉「钱没动」：「X封租」本身就说明这一停没花钱，两个都写会翻行。
   return `${parts.join('，')}；${consequence ?? '这回合钱没动'}`;
 }
-
 // 从日志里认出「这一停有后果」。认不出就返回 null（调用方退回「钱没动」）。
 // 只在两栏都是 0 时被调用，所以这里的 0 租金不是「钱变了但显示 0」，而是真的没收没付。
 function landingConsequence(mine) {
@@ -409,8 +411,34 @@ export function renderSliceInsight(el,state,p) {
   // 出局那一刻屏幕上必须能回答「我为什么停了」：否则标题只写「X 正在行动…」，
   // 玩家会以为游戏卡住（实测 seed1 take 出局时屏上只有「你的资产 0 · 当前第 — 名」）。
   // 只复用 turnCauseLine 已有的来源，不新增数字。
-  const out=p.controller!=='human'&&!state.over&&!human.alive;
-  const heading=state.over?'收摊结算':out?'你已出局 · 剩下的回合只能看':p.controller==='ai'?`${p.name} 正在行动…`:'轮到你了';
+  // #4071 复核抓到的漏网：条件里原来还带 `p.controller!=='human'`，于是轮到**已出局的自己**时
+  // 这一屏写「轮到你了」+ 灰骰子，而同屏别的座位写着「你已出局」（实测 seed 17 grow：240 局里
+  // 13 局出局、63 个这样的帧）。同一个人、同一块屏，两种说法 —— 这正是本单要消灭的那类话。
+  // 出局与「轮到谁」无关：只要人死了、局没结束，任何一帧都该说同一件事。
+  const out=!state.over&&!human.alive;
+  // #4071：在押的回合引擎不问任何决定（不进 playTurn），屏上却写「轮到你了」——
+  // 玩家点什么都像没反应，也看不出哪天能动。实测 120 局 grow：在押帧 157 个、引擎提问 0 次。
+  // 所以这一屏改说这一回合的真话：今天不能动、因为什么、还剩几回合、第几天能出门。
+  const custody = !state.over && state.custody && state.order[state.turn] === human.id ? state.custody : null;
+  // 三种停法共用一句话：都是「这个回合不能动」，差别只在还剩几回合。
+  // 剩下的回合数由引擎按各自计时算好（见 flow.js beginTurn），UI 不自己推日期。
+  // 能动日可能落在最后一回合之后（实测 seed 41 grow D16：屏上写「第 18 天能动」，而局长只到 16 天）。
+  // 那天不会到来，写出来是空头承诺；引擎给的 inGame 就是这条界线，UI 不自己比天数。
+  const canMoveLater = custody?.inGame !== false;
+  // 最后一回合不能把「还剩 N 回合」和「不会再有你的回合」并排写：两半句互相拆台
+  // （seed 41 D16 在医院：「还剩 1 回合不能动 · 本局结束前不会再有你的回合」）。
+  // 那两个「剩余回合」落在局长之外，本来就不存在，所以这时整句不提它 ——
+  // 只说这一屏要玩家知道的那件事：在哪儿、本局结束前没有你的回合了。
+  const custodyWhere = custody ? `${custody.phrase ?? custody.name} · ` : '';
+  const custodyText = custody
+    ? canMoveLater
+      ? `${custodyWhere}${custody.left > 0 ? `还剩 ${custody.left} 回合不能动` : '这回合仍不能动'} · 第 ${custody.movesOnDay} 天能动`
+      : `${custodyWhere}本局结束前不会再有你的回合`
+    : '';
+  // 出局的人轮到自己的那一回合，标题要与别的座位一样，但要多说半句：这一回合没有你的动作。
+  // 只写「剩下的回合只能看」会让人以为「这一回合还有事做」——那正是原来的毛病。
+  const outText=p.controller!=='human'?'你已出局 · 剩下的回合只能看':'你已出局 · 这回合没有你的动作';
+  const heading=state.over?'收摊结算':out?outText:custody?custodyText:p.controller==='ai'?`${p.name} 正在行动…`:'轮到你了';
   // #3468 复核补丁：营业按钮只写「+900 · 不走」——那说的是**得多少**，没说**放弃什么**。
   // 而「放弃什么」正是这一片要玩家看懂的那一半（#1144 同一条规矩）。
   // 只在**这一刻真有这只按钮**时才写：规则关着、或站在别处时，正式盘逐字不变。
@@ -427,14 +455,19 @@ export function renderSliceInsight(el,state,p) {
   // 实测 360×640：加前缀后仍是完整可见的一行（最宽组合也不会被裁，见 probe-cashline2）。
   const cashNow = p.controller==='human' && state.phase==='action' ? `<b data-cash-now="${human.cash+human.deposit}">现金 ${money(human.cash+human.deposit)}</b> · ` : '';
   const operateCostLineHtml=operateCost?`<p class="hint" data-operate-cost>${cashNow}${operateCost}</p>`:'';
-  el.innerHTML=`<div class="turn-heading">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span></div>
+  el.innerHTML=`<div class="turn-heading" data-custody-heading="${custody ? '1' : '0'}">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span></div>
     ${last?.operatingReceipt ? `<p class="hint" data-operate-account>上回合：${operatingAccount(last, true)}</p>` : ''}${operateCostLineHtml}
     <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
     ${businessLine(state,human)}
-    ${state.day<4?'<p class="hint">街心书屋第 4 天开售，标价 26,000。先经营，或留钱抢位置。</p>':bookHint}
-    ${!state.over&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
+    ${state.day<4?'<p class="hint" data-book-lever>街心书屋第 4 天开售，标价 26,000。停在它旁边、手里有钱才买得到；想稳就选「接盘」拿定步，赌掷骰也行。</p>':bookHint}
+    ${!state.over&&!state.custody&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
       ? `${cardBudgetLine(state,p)}，随后${p.diceValue == null ? '掷骰' : '按「出发」'}。下次补给：${state.day>=16?'本局最后一天':`第 ${1+3*Math.ceil(state.day/3)} 天`}。<br>翻修 → 旺季；停业 → 定步。也可以留牌等时机。`
       : emptyHandLine(state,p)}</p>`:''}${report}`;
+  // #4071e：这块面板在窄屏上是可滚动的剩余高度，而玩家上一屏（弃牌/补给/明细）可能把它留在
+  // 半截滚过的位置。360×640 实测截图里，标题「在医院 · 本局结束前不会再有你的回合」被裁掉了
+  // 上半行 —— 而这正是这一屏唯一要说的话。所以出这条提示时把面板滚回顶部。
+  // 只在这一条提示上做：其它屏的用户滚动位置保持原样（那是既有的取舍，不在本次范围内改）。
+  if (custody && el.scrollTop) el.scrollTop = 0;
 }
 
 // #574：把「账面回本」落到「本局真回本了吗」。
@@ -1422,7 +1455,12 @@ export function nextGameLine(state) {
       // 谁哪一天拿走的、本局你为它付了多少，以及 72 局里先拿到它的 31 局实收多少。
       // 两屏指的是同一份表（MARKET_LEDGER），所以不会再一屏劝退一屏劝买。
       const m = MARKET_LEDGER.whenMine;
-      return `第 ${fromDay} 天开售就去拿${name}：本局${who}用 ${money(price)} 拿走了它`
+      // #4071 第三轮：开头原来是「第 N 天开售就去拿X」—— 和上面那句标题并排读，
+      // 就是「得站到它旁边」+「开售那天就去拿」，两份互相拆台的指令。
+      // 改成与标题同一个条件（落到旁边才买得到）；「怎么主动做到」由标题里的补给/定步说，
+      // 这里不再重复 —— 这一屏的高度刚好装下两个重开键，能不加行就不加行。
+      // 数字一个不改：下面每个常数仍紧跟它的来源。
+      return `第 ${fromDay} 天开售，落到${name}旁才买得到：本局${who}用 ${money(price)} 拿走了它`
         + (mine ? `，${mine}。` : '。')
         + `同规则 72 局里先拿到它的 ${m.games} 局，平均实收 ${money(m.earnedMean)}`
         + `（${m.earnedZero} 局一分没收到）—— 这笔钱不靠你停在旁边，靠对手停过来。`;
@@ -1591,6 +1629,64 @@ function nextOpeningChoice(state, human) {
   </section>`;
 }
 
+// #4071g：结算首屏那一句「复盘建议」是一堵数字墙 —— 实测 90 局里 86 局点名街心书屋、
+// 45 局带「72 局…」常数，句长中位 120 字、最长 140 字。玩家当场说过不想读它。
+//
+// 但那一整句是**已签的诚实性判据**：每个常数都必须紧跟来源（#1143），删数字就等于
+// 删掉那条判据。所以不改它，只在它前面加**一句人话**：玩家此刻要做的那个决定是什么。
+// 依据只有两种，都从本局终局状态读，不新增数字、不改 nextGameLine：
+//   · 书屋还在别人手里 → 下一局第 4 天要不要去拿；
+//   · 书屋在我手里     → 下一局拿它做什么（盖到顶 / 打旺季）。
+// 拿不准（书屋全程无人买、也没有任何建议）时返回 ''，宁可没有这一行，也不编。
+export function recapHeadline(state) {
+  const human = state.players?.find(q => q.controller === 'human');
+  const market = state.map?.plots?.find(p => p.id === MARKET_PLOT);
+  if (!human || !market) return '';
+  const pr = state.properties?.[MARKET_PLOT];
+  const owner = state.players.find(q => q.id === pr?.ownerId);
+  if (!owner) return `下一局第 ${market.availableFromDay ?? 4} 天，${market.name}开售 —— 先补自己的店，还是留钱等它？`;
+  if (owner.team === human.team) return `${market.name}这局是你的了 —— 下一局想想拿它做什么，而不只是拿到它。`;
+  // #4071 复核：「要不要花 26,000 去抢」在原句里读起来像「开售那天就能买」。
+  // 引擎只在**停在书屋旁边**时才发 buy 提问（flow.js groundPhase 只遍历落点的 adjacentPlots），
+  // 实测 60 局 grow：写这句的 42 局里有 36 局玩家整局没被问过一次买书屋。
+  // 所以这句不改「值多少」（那是真数），只把**怎么才买得到**说出来 ——
+  // 玩家差的不是意愿，是「第 4 天得站在它旁边」这条可执行的信息。
+  // 长度刻意压到与旧句相当（旧 28 字 / 这句 29 字）：结算首屏在 360×640 上已经把
+  // 两个重开键刚好装进去，标题每多一行就会把它们推下去。说清机制不靠加长句子。
+  //
+  // #4071 第三轮（supervisor 在同一屏上读到的第二处矛盾）：上一版只说了条件
+  // 「停在旁边才买得到」，玩家读完仍不知道**自己能主动做什么**；而同屏的签名建议
+  // 开头还写着「第 4 天开售就去拿」。两句并排 = 「得站那儿」+「去拿吧」。
+  //
+  // 现在把玩家真有的那个杠杆说出来，用游戏里已有的词（data/slice.js 的补给包
+  // 「找机会接盘 = 收购 + 定步」，卡面「定步：本回合走 1–6 步，由你选」）：
+  //   第 4 天是补给日（flow.js playTurn：(day-1)%3===0），补给里就有「接盘」；
+  //   拿到定步就能自己挑 1–6 步（flow.js actionPhase → diceChoiceFlow）。
+  // 实测（.scratch/4071/probe-lever.mjs，24 局 grow）：第 4 天轮到我时 19/23 局能用
+  // 1–6 步落到书屋前门，其中 14 局当天现金已够 26,000。多数局可执行，但不保证：
+  // 位置太远仍然落不到 —— 所以写「才买得到」，不写「一定买得到」。
+  // 照做一遍的配对实测（probe-do-it.mjs，16 对同 seed）：12/16 局真的在第 4 天买到书屋，
+  // 我拿到书屋 6/16 → 12/16，名次更好 6 局、持平 10 局、更差 0 局。
+  //
+  // #4071 第三轮复核（PLAYTEST2.md §2.2）抓到的最后一层：只写「落到旁边才买得到」
+  // 在逻辑上只说**必要**，读起来像**充分**。复核量了充分那一半：真停在书屋旁边的
+  // 34 次里 **21 次现金不够 26,000**（结算屏写着这句的 129 局里是 10/18），按钮根本按不下去。
+  // 也就是说这句话把「拿不到」的原因从位置换成了现金，而现金这一半没写。
+  // 所以把现金条件也说出来——它就是同一句的必要条件，不是新增承诺。
+  //
+  // 行数是量出来的，不是数出来的（复核的教训：等长 ≠ 等行）：
+  // support/headline-lines.mjs 在真实 360×640 容器（可用宽 340px）与更窄的 300px 下，
+  // 把这句、上一版 29 字句、复核建议句、以及一个 61 字的对照样一起量：
+  //   29 字 → 2 行、31 字 → 2 行、34 字 → 2 行、39 字 → 2 行、40 字（这句）→ 2 行、
+  //   61 字 → 3 行（对照样，证明这个探针真能量出行数差别）。
+  // 两个重开键仍在首屏（复核那张 seed 2 的真图：bottom 593.4 < 640）。
+  // #4071 第四轮 supervisor：上一版把「补给选接盘拿定步」写成了**唯一的路**。
+  // 实测（support/probe-other-packs.mjs，24 局 grow）：第 4 天**用普通骰子**也能在
+  // 19/23 局落到书屋旁边（平均 2.2 个点数命中），而且「穿过危险街」同样带定步。
+  // 所以定步是「更稳的一个办法」，不是前提；前提只有两个：落到旁边 + 手里有钱。
+  return `下一局第 ${market.availableFromDay ?? 4} 天书屋开售：落到旁边、手里有 ${money(market.price ?? 0)} 才买得到；带定步更稳。`;
+}
+
 export function sliceResults(state) {
   const rank=[...state.players].sort((a,b)=>assetsOf(state,b)-assetsOf(state,a));
   const human=state.players.find(p=>p.controller==='human')??rank[0];
@@ -1604,7 +1700,9 @@ export function sliceResults(state) {
   //   ① 复盘建议（一句，本局算出来的下一手）；② 下一局开局选择与按钮。
   // 数字与文案一字不改，只改它们与长表格的先后 —— 屏幕上第一屏就能看到并直接点。
   const advice = nextGameLine(state);
+  const headline = recapHeadline(state);
   return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
+    ${headline ? `<p class="recap-headline" data-recap-headline>${headline}</p>` : ''}
     ${advice ? `<p class="hint" data-next-game>复盘建议：${advice}</p>` : ''}
     ${nextOpeningChoice(state, human)}
     <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>

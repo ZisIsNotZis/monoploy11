@@ -178,6 +178,22 @@ const paceMs = (state, normalMs) => (watchingOnly(state) ? EXPERIENCE.slice.outM
 const ui = {
   render: rerender,
   say: (p, event) => state.slice?Promise.resolve():say(p, event),
+  // #4071c：轮到玩家却被跳过（监狱/医院/梦游/冬眠/停留）时，引擎不会问任何决定，
+  // 于是这一屏在渲染后立刻被下一位盖掉 —— 实测浏览器里**一帧都没有**画出来。
+  // 玩家看到的只是「轮次溜走了」。这里让这一屏停住一段可读的时间：
+  //   · 只对**人类**座位停；AI 被关着不该拖慢节奏（那只是旁观者的噪声）；
+  //   · 时长用既有体验表的 outMs（陪看档），不新造第三个常数；
+  //   · 不改变任何结算：引擎只是在两次 render 之间等一会儿。
+  async custody(player) {
+    if (!state.slice || player?.controller !== 'human') return;
+    // #4071 复核：这个钩子的意思只该是「你被跳过了，但这一屏值得一眼」。
+    // 出局的座位也被引擎当作跳过交给这里（beginTurn 对 !alive 直接 return true），
+    // 而它没有 custody 可讲 —— 于是 1.8s 停的是一块说「轮到你了」的假屏。
+    // 出局后的陪看节奏由 paceMs()/outMs 管，这里不重复停一次。
+    if (!state.custody) return;
+    rerender();
+    await wait(EXPERIENCE.slice.custodyMs);
+  },
   async step(_session, movingPlayer) {
     rerender();
     const sliceStepMs = movingPlayer?.controller === 'ai' ? EXPERIENCE.slice.aiStepMs : EXPERIENCE.slice.stepMs;

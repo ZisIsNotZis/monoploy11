@@ -202,6 +202,12 @@ button { font: inherit; }
 
 .rank { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 12px; }
 .rank th, .rank td { border-bottom: 1px solid var(--line); padding: 3px 5px; text-align: left; }
+/* #4071g：结算首屏那一句「人话」。它要在一堆表格之前被读到，所以比 .hint 大一号、
+   颜色用主色而不是弱化色；长度由 test/recap-headline.test.js 卡在 45 字以内。 */
+.recap-headline {
+  margin: 10px 0 6px; font-size: 15px; line-height: 1.45; font-weight: 650;
+  color: var(--gold);
+}
 .slice-recap { margin: 12px 0; padding-top: 8px; border-top: 1px solid var(--line); }
 .slice-recap h4 { margin: 0 0 5px; font-size: 14px; color: var(--gold); }
 #choice .slice-recap p { margin: 3px 0; }
@@ -931,6 +937,17 @@ button { font: inherit; }
   .slice-mode #desk:has(#hand:not(.choice) .closed-shops) #side { height:calc(38vh + var(--closure-room)); }
   @media (max-height: 700px) {
     .slice-mode #desk:has(#hand:not(.choice) .closed-shops) { --closure-room:90px; }
+  }
+  /* #4071f：被跳过的那一回合（监狱/医院/梦游/冬眠/停留）也走同一套借高度。
+     实测 360×640：主提示要 38px，而侧栏只分到 16px —— 金色那句话被自己的面板裁到只剩上沿。
+     这不是文案问题，是这块屏在窄屏上本来就被压到只剩几行；而这句话正是这一屏唯一要说的事。
+     所以沿用 .closed-shops 的形态（从棋盘借高度给侧栏），不新造一套布局。
+     判据：support/custody-replay.mjs 量「主提示整块是否落在面板可见区内」。 */
+  .slice-mode #desk:has(#hand:not(.choice) [data-custody]) { --custody-room:54px; }
+  .slice-mode #desk:has(#hand:not(.choice) [data-custody]) #board { height:calc(62vh - var(--custody-room)); min-height:280px; }
+  .slice-mode #desk:has(#hand:not(.choice) [data-custody]) #side { height:calc(38vh + var(--custody-room)); }
+  @media (max-height: 700px) {
+    .slice-mode #desk:has(#hand:not(.choice) [data-custody]) { --custody-room:110px; }
   }
   /* #3468：有那只营业按钮时，#insight 里第一块是「营业还是掷骰：…」，它有两行。
      实测 390×844：标题 594–613、代价句 618–656，而这块的可视下边 647 ⇒ 第二行最后 8px

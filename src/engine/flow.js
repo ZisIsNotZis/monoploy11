@@ -32,43 +32,91 @@ export async function runGame(state, ui) {
     const skipped = beginTurn(state, p);
     ui.render(state);
     if (!skipped) await playTurn(state, p, ui);
+    // #4071c：被跳过的回合一画完就轮到下一位，中间**没有 await**，浏览器根本没有一帧把这块屏
+    // 画出来 —— 玩家永远看不到「你在监狱·第 N 天能动」，只看到一切照常然后轮次溜走。
+    // 这不是文案问题，是这个回合在真实入口上根本没有可读的停留。
+    // 所以给 UI 一个可选钩子：它会等这一屏被看见（人类座位才等，AI 不等），
+    // 引擎不知道也不关心时长；没有钩子的驱动（测试、调试会话）行为逐字不变。
+    if (skipped && ui.custody) await ui.custody(p, state);
     if (state.over) break;
     endPlayerTurn(state, p);
     if (!nextPlayer(state)) break;
   }
 }
 
+// #4071：把「这一回合为什么不能动、第几天能动」变成 state 里的事实，由 UI 原样说出。
+//
+// 实测（120 局 grow）：玩家在押的帧 157 个，引擎一次决定都没问过他
+// （beginTurn 直接 return true，不进 playTurn），而旧屏还写「轮到你了」、
+// 掷骰键与手牌画成可用 —— 点下去被 `if (!active) return` 静默吞掉。
+//
+// custody = { kind, name, phrase, day, left, movesOnDay }
+//   left      = **本回合结束后**还会被跳过几回合（0 = 这是最后一回合被关着）
+//   movesOnDay = 下一次真能动的那一天 = 今天 + left + 1
+//   phrase    = 屏上直接可用的短语（「在监狱」「正在梦游」「停留」）
+//
+// 三种停法各有各的计时来源，必须分别算对，不能一律写成「明天就能动」：
+//   · 监狱/医院：本回合已经扣掉 1 回合，剩余就是 left；
+//   · 梦游/冬眠：statusDays 要到**回合结束**才减 1，所以本回合结束后还剩 statusDays − 1；
+//   · 停留（skipTurns）：本回合已经扣掉 1，剩余就是 left。
+// 第一版把后两种都写成 day + 1，连续两回合的状态会在第一天承诺「明天能动」，
+// 事实上要到第 3 天 —— 这是我在自家切片里造出的一句假日期（supervisor 抓到的）。
+// #4071d：对局会在第 dayLimit 天结束，所以「第 18 天能动」这种日期可能在局外。
+// 这句话不是假的（它确实是下一个能动日），但对玩家没意义：那天不会到来。
+// 屏上因此改成「本局结束前不会再有你的回合」。判定放在这里一次，UI 不自己比天数。
+function movability(state, day, left) {
+  const movesOnDay = day + 1 + left;
+  const limit = state.config?.dayLimit ?? Infinity;
+  return { movesOnDay, inGame: movesOnDay <= limit };
+}
+
 function beginTurn(state, p) {
   if(state.slice)state.slice.turnStart=null;
+  state.custody = null;
   if (!p || !p.alive) return true;
   state.phase = 'action';
   p.aiUsedCard = false;
   if(state.slice) { p.sliceCardsUsed=0; state.slice.turnStart={playerId:p.id,day:state.day,cash:p.cash,deposit:p.deposit,assets:assetsOf(state,p),log:state.log.at(-1)}; }
   p.builtThisTurn = [];
   if (p.statusDays > 0 && (p.status === '梦游' || p.status === '冬眠')) {
-    log(state, `${p.name} 正在${p.status}，跳过本回合`);
+    // statusDays 在 endPlayerTurn 里减 1（本回合结束后才发生），所以这里先算「结束后还剩几回合」。
+    const left = Math.max(0, p.statusDays - 1);
+    state.custody = { kind: 'status', name: p.status, phrase: `正在${p.status}`, day: state.day, left, ...movability(state, state.day, left) };
+    log(state, left > 0
+      ? `${p.name} 正在${p.status}（本回合后还剩 ${left} 回合），跳过本回合`
+      : `${p.name} 正在${p.status}，跳过本回合；下一回合能动`);
     return true;
   }
-  if (p.jail > 0) {
-    p.jail -= 1;
-    if (p.jail === 0) releaseFrom(state, p, 'jail');
-    log(state, `${p.name} 在监狱中，跳过本回合`);
+  if (p.jail > 0 || p.hospital > 0) {
+    const kind = p.jail > 0 ? 'jail' : 'hospital';
+    const label = kind === 'jail' ? '监狱' : '医院';
+    if (kind === 'jail') p.jail -= 1; else p.hospital -= 1;
+    const left = kind === 'jail' ? p.jail : p.hospital;
+    // 出来那一天的日志顺序原来是「从监狱出来了」→「在监狱中，跳过本回合」：
+    // 同一天先说自由、再说被关，玩家读到的是一句自相矛盾的话（#4071 实测 D5/D14 都有）。
+    // 现在先记出狱事实，再用一句说清「今天仍不能动、下一回合能动」。
+    if (left === 0) releaseFrom(state, p, kind, { quiet: true });
+    state.custody = { kind, name: label, phrase: `在${label}`, day: state.day, left, ...movability(state, state.day, left) };
+    log(state, left === 0
+      ? `${p.name} 这回合仍在${label}，跳过本回合；下一回合能动`
+      : `${p.name} 在${label}中（还剩 ${left} 回合），跳过本回合`);
     return true;
   }
-  if (p.hospital > 0) {
-    p.hospital -= 1;
-    if (p.hospital === 0) releaseFrom(state, p, 'hospital');
-    log(state, `${p.name} 在医院中，跳过本回合`);
+  if (p.skipTurns > 0) {
+    p.skipTurns -= 1;
+    const left = p.skipTurns;
+    state.custody = { kind: 'stay', name: '停留', phrase: '停留', day: state.day, left, ...movability(state, state.day, left) };
+    log(state, left > 0
+      ? `${p.name} 停留（还剩 ${left} 回合），跳过本回合`
+      : `${p.name} 停留，跳过本回合；下一回合能动`);
     return true;
   }
-  if (p.skipTurns > 0) { p.skipTurns -= 1; log(state, `${p.name} 停留，跳过本回合`); return true; }
   if(!state.slice) while (p.cards.length > p.handLimit) log(state, `${p.name} 回合开始弃掉 ${p.cards.pop()}`);
   log(state, `—— 第 ${state.day} 天 · ${p.name} 的回合 ——`);
   return false;
 }
 
 function endPlayerTurn(state, p) {
-  if (!p) return;
   if (p.dirModeOwner === p.id) { p.dirMode = null; p.dirModeOwner = null; }
   if (p.statusDays > 0) {
     p.statusDays -= 1;

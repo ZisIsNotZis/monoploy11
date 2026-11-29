@@ -39,7 +39,7 @@ export const SNOW = variant(GRAND_HOTEL, {
 
 export const SKY = variant(GRAND_HOTEL, {
   id: 'sky', name: '云上庭院',
-  intro: '云桥每 5 天开合；关闭时站在桥上会被送回最近平台。',
+  intro: '云桥每 5 天开合，关闭时那两段路 2 天走不了。',
   remove: [['11,7', '12,7'], ['15,11', '14,11']],
   initial: baseInitial,
   mechanic: { id: 'sky', bridgeEvery: 5 },
@@ -65,7 +65,7 @@ export const NIGHT = variant(GRAND_HOTEL, {
 
 export const WATER = variant(GRAND_HOTEL, {
   id: 'water', name: '水乡',
-  intro: '每 6 天潮汐改路；河道涨潮时只能坐船到固定码头。',
+  intro: '每 6 天涨潮，河道上那两段路 2 天走不了。',
   remove: [['6,9', '7,9'], ['20,9', '21,9']],
   surface: n => (n.id === '6,9' || n.id === '7,9' || n.id === '20,9' || n.id === '21,9') ? 'water' : null,
   initial: baseInitial,
@@ -83,7 +83,7 @@ export const MOUNTAIN = variant(GRAND_HOTEL, {
 
 export const ANGEL = variant(GRAND_HOTEL, {
   id: 'angel', name: '天使岛',
-  intro: '每 8 天风暴把沙滩上的角色送回港湾；神殿给每名角色一次永久手牌 +1。',
+  intro: '每 8 天风暴把所有在场上的人送回医院那格；神殿给每名角色一次永久手牌 +1。',
   initial: baseInitial,
   mechanic: { id: 'angel', stormEvery: 8, handBonus: 1 },
   zones: [{ id: 'beach', x: 2, y: 2, w: 23, h: 14, color: 'rgba(60,120,100,.08)' }],
@@ -91,7 +91,7 @@ export const ANGEL = variant(GRAND_HOTEL, {
 
 export const FESTIVAL = variant(GRAND_HOTEL, {
   id: 'festival', name: '狂欢节',
-  intro: '每天轮换一个加成区；巡游时该区道路单行。',
+  intro: '每天轮换一个加成区，站在区里的地产租金翻倍。',
   initial: baseInitial,
   zones: [
     { id: 'nw', x: 3, y: 3, w: 8, h: 6, color: 'rgba(120, 92, 48, .10)' },
@@ -118,7 +118,7 @@ export const SEASON = variant(GRAND_HOTEL, {
 
 export const VOLCANO = variant(GRAND_HOTEL, {
   id: 'volcano', name: '火山古迹',
-  intro: '每 12 天喷发，熔岩永久覆盖道路或地产；被埋建筑停租。',
+  intro: '每 12 天喷发，随机埋掉一栋已建成的店，它 5 天不收租。',
   surface: n => (n.id === '12,7' || n.id === '13,7' || n.id === '14,7' || n.id === '12,11' || n.id === '13,11' || n.id === '14,11') ? 'lava' : null,
   initial: baseInitial,
   mechanic: { id: 'volcano', eruptEvery: 12, buryLevels: 1 },

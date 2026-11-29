@@ -11,6 +11,7 @@ export function createMapRuntime(map) {
     phase: 0,
     zone: null,
     stormed: false,
+    day: 1,                  // #4071：最近一次 tickMap 的日期，isEdgeClosed 用它判排他结束日
     lastEvent: null,
   };
 }
@@ -19,7 +20,14 @@ export function isEdgeClosed(map, a, b) {
   const rt = map?.runtime;
   if (!rt) return false;
   const until = rt.closed.get(edgeKey(a, b));
-  return until != null && until >= 0;
+  // #4071 第三轮：`until` 是**排他**的结束日（closeEdge 写 day+days），所以这里必须用 >。
+  // 用 >= 有两个真后果，都是玩家能看到的：
+  //   ① 每条封闭都比日志写的多关一天（暴雪「封闭 2 天」实测 6–8 三天，机械迷宫「1 天」实测两天）；
+  //   ② 不夜天的宵禁每两个偶数天关一次 1 天：第 2 天写 until=3，第 4 天再写 4，第 6 天再写 5…
+  //      期限永远追不上当天 ⇒ 那条路 39 天里一次没开过。
+  // 复跑：support/probe-map-days.mjs（逐日问引擎自己 isEdgeClosed）。
+  // 用 rt.day（tickMap 每天写入）而不是调用方传进来的 day：edgeUsable/mapPhase 都只拿得到 map。
+  return until != null && until > (rt.day ?? 0);
 }
 
 export function closeEdge(state, a, b, days = 1, reason = '') {
@@ -37,7 +45,9 @@ export function openEdge(state, a, b) {
 function expireEdges(state) {
   const rt = state.map.runtime;
   if (!rt) return;
-  for (const [k, until] of rt.closed) if (until < state.day) rt.closed.delete(k);
+  // #4071 第三轮：结束日是排他的，所以「今天 >= 结束日」就该开。原来写 `until < day`，
+  // 于是每条封闭都多关一天；不夜天的宵禁每两天重关一次，期限永远追不上当天。
+  for (const [k, until] of rt.closed) if (until <= state.day) rt.closed.delete(k);
 }
 
 export function mapRentMultiplier(state, pr) {
@@ -73,6 +83,7 @@ export function mapExtraSteps(state) {
 export function tickMap(state) {
   const rt = state.map.runtime;
   if (!rt) return;
+  rt.day = state.day;
   expireEdges(state);
   const m = state.map.mechanic;
   if (!m) return;

@@ -207,10 +207,13 @@ export function tickGod(state, p) {
   }
 }
 
-export function releaseFrom(state, p, kind) {
+export function releaseFrom(state, p, kind, { quiet = false } = {}) {
   const gate = kind === 'jail' ? state.map.facility?.jail : state.map.facility?.hospital;
   p.position = gate ?? state.map.startId;
-  log(state, `${p.name} 从${kind === 'jail' ? '监狱' : '医院'}出来了`);
+  // #4071: the turn that ends custody is still a skipped turn. The caller writes one
+  // sentence that says both facts; a separate "got out" line here read as "you are free"
+  // directly above "skipping this turn" on the same day.
+  if (!quiet) log(state, `${p.name} 从${kind === 'jail' ? '监狱' : '医院'}出来了`);
   const octo = state.players.find(q => q.isBoss && q.bossId === 'octopus' && q.bossTier >= 2 && q.alive);
   if (octo) addCard(state, octo, 'sleep');
   if (kind === 'jail' && p.talents.includes('jail_teleport_card')) {
