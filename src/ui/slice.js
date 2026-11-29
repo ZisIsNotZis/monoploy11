@@ -1,9 +1,9 @@
-import { SLICE_CARDS } from '../data/slice.js';
+import { createSliceConfig, SLICE_CARDS } from '../data/slice.js';
 import { assetsOf, rentFor, buyPrice, buildCost, cheapestBuyable } from '../engine/economy.js';
 import { poolShareLine, poolKLine, paybackAccount, seasonTerms, seasonLength, roundsToRecover } from '../engine/payback.js';
 import { supplyWorth } from '../engine/insight.js';
-import { streetBusinessStatus } from '../engine/flow.js';
-import { operateCostLine, operateRate } from '../engine/operate.js';
+import { startSession, streetBusinessStatus } from '../engine/flow.js';
+import { OPERATE_PER_LEVEL, operateCostLine, operateOffer, operateRate } from '../engine/operate.js';
 import { MARKET_LEDGER, MARKET_PLOT as LEDGER_MARKET_PLOT, holdLeversFacts, bigBuildCost } from '../engine/market-ledger.js';
 export const money = n => Math.round(n).toLocaleString();
 export const signed = n => `${n>=0?'+':''}${money(n)}`;
@@ -286,13 +286,26 @@ export function businessLine(state, human) {
   if (best.unbuilt) gap.push(`${best.unbuilt} 间还没开张`);
   return `<p class="hint">${head}：${best.street} ${best.owned}/${best.total} 间，${gap.join('、') || '条件已满足'}。</p>`;
 }
-
 // The credit is a recorded transfer; the remainder is a net, not an inferred card charge.
 function operatingAccount(turn, compact = false) {
   const receipt = turn?.operatingReceipt;
   if (!receipt) return '';
   const other = turn.money - receipt.amount;
-  return `<b data-operate-day="${turn.day}" data-operate-paid="${receipt.amount}">${compact ? '' : receipt.street}营业实收 ${signed(receipt.amount)}</b>${other ? ` · ${compact ? '其他' : '其他收支'} <span data-operate-other="${other}">${signed(other)}</span>` : ''} · ${compact ? '净额' : '回合净变动'} <span data-operate-net="${turn.money}">${signed(turn.money)}</span>`;
+  // 3962 review：窄屏（360×640）账本只露 28px，玩家看得到 +900 却核不到手上还剩多少，
+  // 也没法判断这笔值不值 —— 因为按下之前，#players 在这个视口里高度是 0（实测；
+  // 发布版同样如此，属既有版面缺陷，不是本次引入），屏上读不到家底。
+  // 所以回执写余额的**前后**：before 由回合报告严格反推（cash − money），
+  // after 是报告里已记的 cash；两个都是已经发生的数，不重算、不改结算。
+  // 宽度实测：120 局 / 1,667 个营业回合里最宽的一笔是「+2,700 / 其他 -20,000 / 26,100」，
+  // 324px 一行只装得下「实收 / 其他 / 现金 A→B」；再带「营业」「回合末现金」就折行被裁。
+  const b = compact ? '实收' : '营业实收';
+  const span = Number.isFinite(turn.cash)
+    ? ` · ${compact ? '现金' : '回合末现金'} <span data-operate-before="${turn.cash - turn.money}">${money(turn.cash - turn.money)}</span> → <b data-operate-cash="${turn.cash}">${money(turn.cash)}</b>`
+    : '';
+  // 紧凑形态让余额顶掉净额：净额只是前两个数相减（可推导），而余额不能。
+  // 结算回看（非紧凑、宽屏）两者都留着。
+  const net = !span || !compact ? ` · ${compact ? '净额' : '回合净变动'} <span data-operate-net="${turn.money}">${signed(turn.money)}</span>` : '';
+  return `<b data-operate-day="${turn.day}" data-operate-paid="${receipt.amount}">${compact ? '' : receipt.street}${b} ${signed(receipt.amount)}</b>${other ? ` · ${compact ? '其他' : '其他收支'} <span data-operate-other="${other}">${signed(other)}</span>` : ''}${span}${net}`;
 }
 
 export function renderSliceInsight(el,state,p) {
@@ -340,7 +353,11 @@ export function renderSliceInsight(el,state,p) {
   // 标签从「营业的代价」改成「这一回合的两面」：原句把「停到对手店旁要付 2,000」也列在
   // 「代价」下，supervisor 真机读到会以为**做营业要付 2,000** —— 方向反了，那是留下来的好处。
   // 现在两个方向各带自己的前缀（见 operateCostLine），外层不再用一个会误读的总标题。
-  const operateCostLineHtml=operateCost?`<p class="hint" data-operate-cost>${operateCost}</p>`:'';
+  // 3962：按下之前玩家只能在玩家条读到「现 46k」这种千位取整（那是既有口径，不改）。
+  // 决定值不值要知道精确家底，所以把现金放在这句对照的最前面 ——
+  // 实测 360×640：加前缀后仍是完整可见的一行（最宽组合也不会被裁，见 probe-cashline2）。
+  const cashNow = p.controller==='human' && state.phase==='action' ? `<b data-cash-now="${human.cash+human.deposit}">现金 ${money(human.cash+human.deposit)}</b> · ` : '';
+  const operateCostLineHtml=operateCost?`<p class="hint" data-operate-cost>${cashNow}${operateCost}</p>`:'';
   el.innerHTML=`<div class="turn-heading">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span></div>
     ${last?.operatingReceipt ? `<p class="hint" data-operate-account>上回合：${operatingAccount(last, true)}</p>` : ''}${operateCostLineHtml}
     <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
@@ -1465,25 +1482,53 @@ function recapTurn(turn) {
   return `<p data-operate-day="${turn.day}">第 ${turn.day} 天 · ${operatingAccount(turn)} / 资产 ${signed(turn.assets)}${details ? `<br>${details}` : ''}</p>`;
 }
 
+function nextOpeningChoice(state, human) {
+  const dayOne = state.slice.history.find(h => h.day === 1 && h.playerId === human.id);
+  const operating = operateRate(state) > 0;
+  const receipt = dayOne?.operatingReceipt;
+  const bought = dayOne?.lines.find(line => line.startsWith(`${human.name} 买下 `))
+    ?.match(/ 买下 (.+?)（支付 (\d+)）/);
+  const wages = dayOne?.lines.reduce((sum, line) => line.startsWith(`${human.name} 经过起点 +`)
+    ? sum + (Number(line.split('+')[1]) || 0) : sum, 0);
+  const lastOpening = receipt?.amount > 0
+    ? `这局第 1 天，你没出门，营业实收 ${money(receipt.amount)}。`
+    : bought && state.map.plots.some(p => p.name === bought[1])
+      ? `这局第 1 天，你出门花 ${money(+bought[2])} 买下${bought[1]}。`
+      : wages > 0 ? `这局第 1 天，你出门领了 ${money(wages)} 工资。` : '';
+
+  // Replay retains role and layout, but starts a new board. Quote that board,
+  // not the properties still held at settlement.
+  const opening = operating ? null : startSession(createSliceConfig({ style: human.style,
+    sliceContestedStreets: state.config?.sliceContestedStreets,
+    sliceOperatePerLevel: OPERATE_PER_LEVEL }));
+  const offer = opening && operateOffer(opening, opening.players[0]);
+  const trial = offer?.amount > 0
+    ? `开局停在${offer.street}：不走，营业收 <strong>${money(offer.amount)}</strong>；代价是本回合不移动。`
+    : '在自家小店旁，可放弃移动，留下营业赚现金。';
+  const hint = operating
+    ? '切回标准后，不能靠留店营业拿现金；出门才有机会买店、领工资。'
+    : `${trial}出门才有机会买店、领工资。`;
+  return `<section class="next-bar" aria-labelledby="next-opening-title">
+    <h4 id="next-opening-title">下一局，第 1 天怎么开工？</h4>
+    ${lastOpening ? `<p class="last-opening">${lastOpening}</p>` : ''}
+    <p id="next-mode-hint">${hint}</p>
+    <div class="next-actions">
+      <button type="button" data-replay="same">沿用本局规则</button>
+      <button type="button" data-replay="${operating ? 'standard' : 'operate'}" aria-describedby="next-mode-hint">${operating ? '切回标准规则' : '试试开门营业（实验）'}</button>
+    </div>
+    <p class="hint next-confirm">先回设置，保留角色和地权布局。</p>
+  </section>`;
+}
+
 export function sliceResults(state) {
   const rank=[...state.players].sort((a,b)=>assetsOf(state,b)-assetsOf(state,a));
   const human=state.players.find(p=>p.controller==='human')??rank[0];
   const winner=rank.find(p=>p.team===state.winnerTeam)??rank[0];
   const gap=assetsOf(state,winner)-assetsOf(state,human);
   const moments=sliceRecapMoments(state,human);
-  const operating = operateRate(state) > 0;
-  const otherMode = operating ? 'standard' : 'operate';
-  const otherLabel = operating ? '切回标准规则' : '试试开门营业（实验）';
-  const replayHint = operating ? '标准规则不含「开门营业」，不能用一回合的移动换现金。' : '在自家小店旁，可放弃这回合的移动，留下营业赚现金。';
   return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
+    ${nextOpeningChoice(state, human)}
     <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
-    <section class="next-bar" aria-label="下一局">
-      <p id="next-mode-hint">${replayHint}</p>
-      <div class="next-actions">
-        <button type="button" data-replay="same">沿用本局规则</button>
-        <button type="button" data-replay="${otherMode}" aria-describedby="next-mode-hint">${otherLabel}</button>
-      </div>
-    </section>
     ${moments.length ? `<section class="slice-recap" aria-labelledby="slice-recap-title"><h4 id="slice-recap-title">这局，你做了什么</h4>${moments.map(({day,text})=>`<p><b>第 ${day} 天</b> · ${text}</p>`).join('')}</section>` : ''}
     ${gapTurningLine(state)}
     <p class="hint">资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000。</p>

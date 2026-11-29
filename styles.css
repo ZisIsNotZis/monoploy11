@@ -75,7 +75,11 @@
 .slice-card:hover:not(:disabled),.slice-card:focus-visible { border-color:#f4ce7c; box-shadow:0 0 0 2px #d8a13f33; }
 .slice-card:disabled { opacity:.45; cursor:default; }
 .next-bar { margin: 12px 0; padding: 8px 0; border-block: 1px solid #3f4a58; }
-.next-bar #next-mode-hint { margin: 0 0 6px; color: #ccd3dc; }
+.next-bar h4 { margin: 0 0 4px; color: #f3d38e; font-size: 15px; }
+.next-bar .last-opening, .next-bar #next-mode-hint { margin: 0 0 4px; }
+.next-bar .last-opening { color: #ccd3dc; }
+.next-bar .next-confirm { margin: 4px 0 0; }
+.next-actions [data-replay]:focus-visible { outline: 2px solid #f3d38e; outline-offset: 2px; }
 .next-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .next-actions [data-replay] { min-height: 48px; margin: 0; }
 .next-actions [data-replay]:not([data-replay="same"]) { border-color: var(--gold); }
@@ -932,6 +936,67 @@ button { font: inherit; }
   .slice-mode #insight:has([data-operate-cost], [data-operate-account]) { padding: 4px 7px; }
   .slice-mode #insight:has([data-operate-cost], [data-operate-account]) p { margin: 2px 0; }
   .slice-mode #insight :is([data-operate-cost], [data-operate-account]) { line-height: 1.45; }
+  /* #3962：营业回执行（「营业实收 +900 · 回合末现金 46,900」）是玩家核对这笔钱的唯一可用处 ——
+     账本在 360×640 只有 28px 高，一次拖动只走 7px（实测 6 次共 45px），翻不到。
+     但 360×640 上这块只剩 35px，标题 19.2 + 回执 17.4 装不下，回执下缘被裁 6px。
+     沿用上面 .closed-shops 的同一套办法：只在**真有回执**时从棋盘借 24px 给侧栏。
+     骰键与手牌位置逐像素不变（实测 545/580 与不加时间相同），所以下一步行动不会被挤走。 */
+  /* blind3：同一回合里第二次决策时（掷骰后），#insight 只剩 20–22px，回执行排在标题下面被画成 0px。
+     实测同一状态下改成「回执在前」+ 行高 1.2：回执 14.4px 完整落在 14px 内容区里，骰键与手牌位置不变。
+     代价是极扁时标题被挤出可视区 —— 但日期已在顶部 #system 的「第 N 天」里，且控件全部可用。
+     只在有回执时生效；没有营业回执的局，面板顺序一字不变。 */
+  /* supervisor（03:5x）：手机流程还签不了收 —— 按下前读不到手头的钱、看不到放弃走路的实际影响，
+  /* supervisor（03:5x）：手机流程还签不了收 —— 按下前读不到手头的钱、看不到放弃走路的实际影响，
+     到账后下一回合也不好找回上一笔。实测 360×640 第一天的决策时刻：
+       #players 高 0（内容 80）、#insight 高 10（内容 170）—— 现金行与代价句都画了 0px；
+      #hand 却是 flex:0 0 auto 的 150px（骰键行 42 + 卡 96 + 间隙），#side 只有 243px。
+     所以只在「这一局开着营业」时重算这块预算（见下）。没有营业按钮也没有回执的普通局完全不受影响，
+     桌面（≥761px）也不受影响。先试过按 vh 调棋盘比例：320/360 两种宽、568–896 四种高下反复出现
+     手牌溢出或牌被挤出窗，最终改成下面这条按内容定高的方案（实测见 probe-sticky）。 */
+  /* 布局：棋盘吸收剩余高度并可滚动，侧栏按内容自然高（信息条可滚），
+  /* 布局：棋盘吸收剩余高度并可滚动，侧栏按内容自然高（信息条可滚），
+     顶部「第 N 天 + 三家现金条」与底部「骰键/营业 + 三张手牌」分别吸顶/吸底。
+     实测（probe-sticky）在 320×568 / 320×640 / 360×640 / 375×667 / 390×844 上：
+     骰键、开门营业、三张手牌全部完整可见且命中自身，代价句与回执都是整行显示。
+     信息条（资产、书屋提示、明细）在这时才允许在侧栏内滚动 —— 动作永不离开屏幕。
+
+     注意选择器强度：本文件前面有一条 `.slice-mode #side:has(#hand:not(.choice)) > #insight`
+     （3 个 id）把 #insight 压成 flex:1 1 auto / min-height:0。这里必须用 ≥3 个 id 才压得住，
+     否则写 min-height 也不算数（踩过：回执只露 3px）。 */
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) { height: 100vh; min-height: 0; overflow: hidden; }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #board {
+    flex: 1 1 auto; height: auto; min-height: 200px; overflow: auto;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side {
+    flex: 0 1 auto; height: auto; max-height: none; min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain;
+    /* 底部那条吸底手牌高 150–180px：给它留出滚动预留，信息才能滚到它上面而不是被它盖住。 */
+    scroll-padding-bottom: 200px;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #system {
+    position: sticky; top: 0; z-index: 6; background: var(--panel);
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #players {
+    flex: 0 0 auto; min-height: 0; overflow: visible;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #insight {
+    flex: 0 0 auto; min-height: 44px; overflow-y: auto; overscroll-behavior: contain;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #log {
+    flex: 0 0 auto; height: 44px; min-height: 44px;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #hand:not(.choice) {
+    position: sticky; bottom: 0; z-index: 7; flex: 0 0 auto; min-height: 0;
+    background: var(--panel); box-shadow: 0 -8px 18px rgba(0, 0, 0, .55); padding-bottom: 2px;
+  }
+  /* 回执排在最前面（同一块里两个方向都要读到它）。上一条已把 display 设成 flex 的那份规则
+     优先级更低，所以这里只补 order 与内边距，不再依赖它。 */
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #insight:has([data-operate-account], [data-operate-cost]) {
+    display: flex; flex-direction: column; padding-top: 2px; padding-bottom: 2px;
+  }
+  .slice-mode #desk:has([data-operate], [data-operate-account], [data-operate-cost]) #side > #insight > [data-operate-account] {
+    order: -1; margin: 0; line-height: 1.35;
+  }
 }
 
 /* 岔路要先能比较，再决定。短屏将原有路线按钮移出 #hand 的裁切层；

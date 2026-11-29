@@ -78,6 +78,9 @@ function endPlayerTurn(state, p) {
   if(state.slice?.turnStart) {
     const before=state.slice.turnStart;
     const report={playerId:p.id,name:p.name,day:before.day,money:p.cash+p.deposit-before.cash-before.deposit,assets:assetsOf(state,p)-before.assets,
+      // 余额：与 money 同一算法（现金 + 存款）的回合末事实，只记录、不参与结算。
+      // 窄屏上账本只有 28px 高，玩家看得到「实收 +900」却核不到余额（3962 review）。
+      cash:p.cash+p.deposit,
       cardsPlayed:p.sliceCardsUsed??0,lines:state.log.slice(state.log.indexOf(before.log)+1).map(l=>l.text)};
     if (before.operatingReceipt) report.operatingReceipt = before.operatingReceipt;
     state.slice.history.push(report); p.lastTurn=report;

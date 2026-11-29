@@ -231,15 +231,43 @@ test('标准结算把营业作为可选实验，不把复盘当成唯一的再�
   const html = sliceResults(seed('cross', 2));
   assert.match(html, /data-replay="same">沿用本局规则/);
   assert.match(html, /data-replay="operate"[^>]*>试试开门营业（实验）/);
-  assert.match(html, /在自家小店旁，可放弃这回合的移动，留下营业赚现金/);
+  assert.ok(html.includes('开局停在晨光街：不走，营业收 <strong>1,800</strong>；代价是本回合不移动'));
+  assert.match(html, /出门才有机会买店、领工资/);
+  assert.ok(html.indexOf('next-opening-title') < html.indexOf('class="rank"'));
   assert.match(html, /data-next-game>复盘建议：/);
   assert.doesNotMatch(html, /data-replay="standard"/);
 });
 
 test('已经开着营业的结算允许沿用或切回标准，不再兜售同一个实验', () => {
   const state = startSession(createSliceConfig({ human: true, seed: 3, style: 'cross', sliceOperatePerLevel: 900 }));
+  state.slice.history.push({day:1,playerId:human(state).id,lines:[],operatingReceipt:{street:'晨光街',amount:1200}});
   const html = sliceResults(state);
   assert.match(html, /data-replay="same"/);
   assert.match(html, /data-replay="standard"[^>]*>切回标准规则/);
   assert.doesNotMatch(html, /data-replay="operate"/);
+  assert.match(html, /第 1 天，你没出门，营业实收 1,200/);
+  assert.match(html, /切回标准后，不能靠留店营业拿现金/);
+});
+
+test('争街预告取新盘的营业金额，不拿终盘的等级或别人的收据来算', () => {
+  const state = startSession(createSliceConfig({ style:'take', sliceContestedStreets:true }));
+  const me = human(state);
+  state.properties[me.properties[0]].level = 3;
+  const rival = state.players.find(p => p.id !== me.id);
+  state.slice.history.push(
+    {day:1,playerId:me.id,lines:[`${me.name} 经过起点 +4000`]},
+    {day:1,playerId:rival.id,lines:[`${rival.name} 买下 晨光街茶铺（支付 8000）`]},
+    {day:2,playerId:me.id,lines:[`${me.name} 买下 晨光街茶铺（支付 8000）`]});
+  const choice = sliceResults(state).match(/<section class="next-bar"[\s\S]+?<\/section>/)[0];
+  assert.match(choice, /第 1 天，你出门领了 4,000 工资/);
+  assert.ok(choice.includes('开局停在晨光街：不走，营业收 <strong>900</strong>；代价是本回合不移动'));
+  assert.doesNotMatch(choice, /买下|2,700/);
+});
+
+test('第 1 天买店的回执优先；没发生可对照的动作不补造一句', () => {
+  const state = startSession(createSliceConfig({ style:'cross', sliceContestedStreets:true }));
+  assert.doesNotMatch(sliceResults(state), /class="last-opening"/);
+  const me = human(state);
+  state.slice.history.push({day:1,playerId:me.id,lines:[`${me.name} 买下 晨光街茶铺（支付 8000） · 后缀`]});
+  assert.match(sliceResults(state), /第 1 天，你出门花 8,000 买下晨光街茶铺/);
 });

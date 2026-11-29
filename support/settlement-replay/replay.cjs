@@ -195,7 +195,7 @@ async function main(){
     }
     if (branch) {
       const hint = active('#next-mode-hint');
-      assert.match(await hint.innerText(),/自家小店.*放弃这回合的移动.*赚现金/);
+      assert.match(await hint.innerText(),/开局停在晨光街：不走，营业收 900；代价是本回合不移动。出门才有机会买店、领工资/);
       evidence.replayOptions = {};
       for (const target of ['same','operate']) {
         const button = enabled(`[data-replay="${target}"]`);

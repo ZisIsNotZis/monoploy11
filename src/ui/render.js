@@ -1008,8 +1008,12 @@ function renderChoice(el, state, p, actions) {
 }
 
 function renderLog(el, state) {
+  // 3962 review：之前每次重绘都无条件 `scrollTop = scrollHeight`。窄屏账本只有 28px，
+  // 玩家刚往上翻一行，对手走一步就把他拽回底部 —— 实观「四次拖动只滚 15px」。
+  // 现在只在玩家本来就停在底部时才跟随新行；他自己往上翻时保持原位。
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
   el.innerHTML = state.log.slice(-120).map(l => `<li>D${l.day} ${l.text}</li>`).join('');
-  el.scrollTop = el.scrollHeight;
+  if (atBottom) el.scrollTop = el.scrollHeight;
 }
 
 function maxDice(p) { return Math.min(TUNING.maxDice, 1 + Math.max(0, p.vehicle ?? 0)); }
