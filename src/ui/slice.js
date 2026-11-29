@@ -72,18 +72,24 @@ export function sliceCardLine(state, player, id) {
 // 两个候选都写着「租 2,800」——玩家要拿这一屏做选择，却看不到升完会变多少。
 // 数字全走 rentFor（升后等级读一次，立刻恢复），与引擎同源。
 // 多个候选升幅不同时逐块列出（不写成「每间 +X」，那在升幅不同时会高估）；只有一个时用短句。
+function upgradedRent(state, id) {
+  const pr = state.properties?.[id];
+  if (!pr) return { before: 0, after: 0 };
+  const before = rentFor(state, id);
+  const saved = pr.level;
+  let after = 0;
+  try { pr.level = (saved ?? 0) + 1; after = rentFor(state, id); }
+  finally { pr.level = saved; }
+  return { before, after };
+}
+
 export function upgradeAfterLine(state, player, plotIds) {
   if (!state?.slice || !Array.isArray(plotIds) || !plotIds.length) return '';
   const rows = [];
   for (const id of plotIds) {
     const plot = state.map?.plots?.find(x => x.id === id);
-    const pr = state.properties?.[id];
-    if (!plot || !pr) continue;
-    const before = rentFor(state, id);
-    const saved = pr.level;
-    let after = 0;
-    try { pr.level = (saved ?? 0) + 1; after = rentFor(state, id); }
-    finally { pr.level = saved; }
+    if (!plot || !state.properties?.[id]) continue;
+    const { before, after } = upgradedRent(state, id);
     rows.push({ name: plot.name, before, after });
   }
   if (!rows.length) return '';
@@ -99,6 +105,44 @@ export function upgradeAfterLine(state, player, plotIds) {
   const shown = rows.slice(0, 3).map(r => `${r.name} ${money(r.before)}→${money(r.after)}`);
   const rest = rows.length - shown.length;
   return `升完：${shown.join('，')}${rest > 0 ? ` 等 ${rows.length} 块` : ''}`;
+}
+
+// #4030b：选目标那一屏的唯一答案曾经只有地图块本身。
+// 360×640 实测（docs/evidence/RESULT-4030-SHIP.md 的量具）：一块地产在地图上只有
+// **27.5×27.5px**（48px 格子 × 0.55 缩放），角标字 9px 缩完约 5px；而这一屏**不答就走不下去**。
+// 收购屏（renderTakeover）早就有「点店名或地图」两份入口，其余五张地目标卡却没有。
+// 所以这里给一份与地图等价的行：每行一个 ≥44px 的按钮，名字与那一刻的数都走引擎同一函数
+// （rentFor / 升后等级试算），不在渲染层另算。
+// 只读 state：临时改等级读 rentFor 后立刻恢复，与 upgradeAfterLine 同构。
+export function pickTargetRows(state, player, pick) {
+  if (!state?.slice || !pick?.plot) return [];
+  const ids = pick.plotIds ?? [];
+  const rows = [];
+  for (const id of ids) {
+    const plot = state.map?.plots?.find(x => x.id === id);
+    const pr = state.properties?.[id];
+    if (!plot || !pr) continue;
+    const owner = pr.ownerId ? state.players.find(q => q.id === pr.ownerId) : null;
+    const rent = rentFor(state, id);
+    let value = rent > 0 ? `现在租 ${money(rent)}` : '现在停租';
+    if (pick.cardId === 'worker') {
+      // 升完多少：与 upgradeAfterLine 同一个函数，不在这里再写一份「临时升一级」。
+      const { before, after } = upgradedRent(state, id);
+      value = after > 0 ? `升完 ${money(before)}→${money(after)}` : '停业中，升完也收不到租';
+      rows.push({ id, name: plot.name ?? '地产', owner: owner?.name ?? '无主', value, rent, afterGain: after - before });
+      continue;
+    } else if (!owner) {
+      value = `购 ${money(buyPrice(state, id))}`;
+    }
+    rows.push({ id, name: plot.name ?? '地产', owner: owner?.name ?? '无主', value, rent, price: owner ? 0 : buyPrice(state, id) });
+  }
+  // 排序只用屏幕已有的数，与选街屏同一条规矩（#3319）：
+  //   翻修 —— 升完多收得多的在前；收购 —— 便宜的在前；其余 —— 租高的在前。
+  // 不排序的旧屏要求玩家把 10 行自己比一遍，而地图上这些数只有 5px。
+  if (pick.cardId === 'worker') rows.sort((a, b) => (b.afterGain ?? 0) - (a.afterGain ?? 0));
+  else if (pick.cardId === 'buyland') rows.sort((a, b) => (a.price || Infinity) - (b.price || Infinity));
+  else rows.sort((a, b) => b.rent - a.rent);
+  return rows;
 }
 
 // #1295：钱变了的**原因**必须在默认可见处。

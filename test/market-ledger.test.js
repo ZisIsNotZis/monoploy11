@@ -173,7 +173,11 @@ test('C 买地屏每一行都自带口径标签', () => {
   const score = lines.find(l => /^本局账本：/.test(l));
   assert.ok(score, `没有记分那一行：${JSON.stringify(lines)}`);
   assert.ok(score.includes('总资产不变'), `记分行没说清资产换手：${score}`);
-  const cash = lines.find(l => /买完剩/.test(l));
+  // #4030c：这一段原来以「买完剩 N」开头，而同一个 N 已经写在买地屏第一行；
+  // 一次独立触屏试玩的原话是「the equivalent rent and cash numbers recur in several paragraphs」。
+  // 所以它改成自报口径的「现金压力：」开头，只给**派生**的那个数（够付几次）。
+  // 纪律不变：这一行仍必须自带口径、仍必须写「此刻」（下面的断言一字未改含义）。
+  const cash = lines.find(l => /^现金压力：/.test(l));
   assert.ok(cash, `没有现金压力那一行：${JSON.stringify(lines)}`);
   assert.match(cash, /此刻/, `现金压力那行的租金是当场值，必须写「此刻」：${cash}`);
   const walking = lines.find(l => /^同规则 72 局/.test(l));

@@ -7,10 +7,24 @@ import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, nextTurnWords, nextTurnStreetNames, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
-import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=155';
+import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, pickTargetRows, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=156';
 import { buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';
+
+// #4030c：买地屏第一行需要「买下后这间店对手停上来付你多少」。
+// 算法与该屏下面那段账完全同构（临时改归属 → rentFor → 逐字段恢复），
+// 所以抽成一个函数：两份实现一定会漂，而漂出来的就是这屏上互相矛盾的两个数。
+// 只读 state（改了立刻放回），不读随机数。
+function rentIfBought(state, plotId, viewer) {
+  const pr = state.properties?.[plotId];
+  if (!state?.slice || !pr || !viewer) return 0;
+  const saved = { ...pr };
+  try {
+    state.properties[plotId] = { ...pr, ownerId: viewer.id };
+    return rentFor(state, plotId);
+  } finally { state.properties[plotId] = saved; }
+}
 
 const KIND_TAG = {
   start: '起', property: '地', big: '大', bank: '银', stock: '股', lottery: '彩',
@@ -608,25 +622,43 @@ function renderChoice(el, state, p, actions) {
         };
         const amounts = [pair('你', r.mine, r.after.mine),
           pair('对手', r.opponent, r.after.opponent)].filter(Boolean).join(' / ');
-        return `<li>${r.street} 你${r.mineCount}间/对手${r.oppCount}间${mark}${amounts ? `：${amounts}` : ''}</li>`;
+        // #4030b：这四行原本只是字。地图上的街块在 360×640 下只有 27.5px 高，
+        // 而玩家已经在这四行里比出哪条街最值 —— 让他再回地图上找同名的街，是把做好的决定弄丢。
+        // 所以每行自己就是一个按钮（同样走 actions.pickPlot，与地图同一个动作）。
+        return `<li><button type="button" data-pick-plot="${r.plotIds[0] ?? ''}" data-pick-street="${r.street}">
+          <span class="pick-shop"><b>${r.street}</b> <span>你${r.mineCount}间/对手${r.oppCount}间${mark}</span></span>
+          <span>${amounts || '不变'}</span></button></li>`;
       };
       // 排序只比较各店标示租金的变化，不预测实际会踩到哪些店。
       const more = rest.length ? `<li>另有 ${rest.length} 条街，可在地图上选</li>` : '';
-      el.innerHTML = `<h3>${name}</h3><p class="hint">各店租金合计：现价→用卡后 · 点地图选街</p>` +
+      el.innerHTML = `<h3>${name}</h3><p class="hint">各店租金合计：现价→用卡后 · 点街名或地图</p>` +
         `<ul class="street-card">${shown.map(line).join('')}${more}</ul><button data-act="cancel-pick">取消</button>`;
+      // 街目标回答的是街名（main.js 的 pickPlot：value==='street' 时答 plot.street），
+      // 所以取该街任意一块的 id 交给同一个动作，不在渲染层另开一条路径。
+      el.querySelectorAll('[data-pick-street]').forEach(b => b.onclick = () => actions.pickPlot(b.dataset.pickPlot));
       el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');
       return;
     }
-    const hint = state.mapPick?.plot ? '直接点地图上的地产选择目标' : '直接点地图上高亮的路面';
+    const hint = state.mapPick?.plot ? '点地图上的地产，或点下面的店名' : '直接点地图上高亮的路面';
     // #1398：翻修选目标要写「升完多少」。原先只说「升 1 级」，地图角标只说**当前**租，
     // 两个候选都写「租 2,800」，玩家看不出升完差多少。
     // 实测（同一帧 A/B）：加这一行面板长 31px、取消键仍可命中、角标被盖 0 / 地产块点不到 0。
     const upg = state.slice && state.mapPick?.cardId === 'worker'
       ? upgradeAfterLine(state, p, state.mapPick.plotIds ?? [])
       : '';
+    // #4030b：地图块只有 27.5×27.5px（360×640，0.55 缩放），9px 角标缩完约 5px。
+    // 这一屏不答就走不下去，所以除了地图再给一份**文本等价物**：
+    // 每行一个 ≥44px 的按钮，名字与数都和上面那句同源（pickTargetRows）。
+    // 不按字号大小劝人点哪边 —— 两处都真能点。
+    const rows = state.slice ? pickTargetRows(state, p, state.mapPick ?? {}) : [];
+    const list = rows.length ? `<ul class="pick-list">${rows.map(r => `<li><button type="button" data-pick-plot="${r.id}">
+      <span class="pick-shop"><b>${r.name}</b> <span>${r.owner}</span></span>
+      <span>${r.value}</span></button></li>`).join('')}</ul>` : '';
     el.innerHTML = `<h3>${name}</h3><p class="hint">${state.slice?sliceCardDescription(state.mapPick.cardId)+'<br>':''}${hint}</p>`
       + (upg ? `<p class="hint" data-upgrade-after>${upg}</p>` : '')
+      + list
       + `<button data-act="cancel-pick">取消</button>`;
+    el.querySelectorAll('[data-pick-plot]').forEach(b => b.onclick = () => actions.pickPlot(b.dataset.pickPlot));
     el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');
     return;
   }
@@ -774,21 +806,26 @@ function renderChoice(el, state, p, actions) {
     const base = plot?.big ? (pending.bigType ? BIG_NAME[pending.bigType] : '大空地') : '小地产';
     const label = pending.level > 0 ? `${base} Lv.${pending.level}（无主已建）` : base;
     const poor = (p?.cash ?? 0) < pending.price;
-    html = box(`购买 ${label}`, `<p>售价 ${pending.price.toLocaleString()}${poor ? ' · 现金不足' : ''}</p>
-      ${state.slice?`<p class="hint">买下这间店就归你；${plot.big?'书屋每次收租额外产出一张卡。':'同街己方两间已建店铺会增加租金。'}这笔钱换到了什么、还差多少（若买不起），见下面三行。资金不够付租会破产。</p>`:''}
+    // #4030c：真入口（360×640，cross/2 D1）读下来，玩家买不买只需要三个数，
+    // 而旧屏把它们埋在 3 段说明之后、又把同一组数字说了两三遍（supervisor 的原话：
+    // 「the equivalent rent and cash numbers recur in several paragraphs」）。
+    // 现在第一行就是账：付多少 / 自己收多少 / 买完剩多少，一句一个数。
+    // 下面的支持段落全部保留（它们才是「凭什么」），只是不再挡在决定前面。
+    // A rent of 0 is not "pays you 0" — it means the street is closed (or the shop earns
+    // nothing yet). Saying "付你 0" would read as a settlement, so that case says what it is.
+    const boughtRent = state.slice && plot ? rentIfBought(state, plot.id, p) : null;
+    const rentBit = boughtRent == null ? '' : boughtRent > 0
+      ? ` · 对手停到这间付你 ${money(boughtRent)}`
+      : ' · 这间此刻收不到租';
+    html = box(`购买 ${label}`, `<p class="buy-lead" data-buy-lead>售价 ${pending.price.toLocaleString()}`
+        + (poor ? ' · 现金不足' : ` · 买完剩 ${money((p?.cash ?? 0) - pending.price)}`)
+        + `${rentBit}</p>
+      ${state.slice?`<p class="hint">买下就归你，付出去的钱换成同价的地。资金不够付租会破产。</p>`:''}
       ${state.slice&&plot?(()=>{/* #672：中局给“这一把值不值”的代价/收益，不只售价 */
         // 买下会改变同街与等级，所以先临时“模拟买下”再 rentFor，算完立刻恢复。
         // 这与 flow.js:647-651 给加盖算回本的做法同构（临时改状态→读 rentFor→恢复）。
-        const pr = state.properties[plot.id] ?? {};
-        const saved = { ownerId: pr.ownerId, level: pr.level };
-        let rent = 0;
-        try {
-          state.properties[plot.id] = { ...pr, ownerId: p.id, level: pr.level ?? 0 };
-          rent = rentFor(state, plot.id);
-        } finally {
-          if (saved.ownerId === undefined) delete state.properties[plot.id]
-          else Object.assign(state.properties[plot.id], saved);
-        }
+        // 与上面第一行同一个函数：这屏上「对手停到这间付你多少」只有一个来源。
+        const rent = rentIfBought(state, plot.id, p);
         // rent 为 0 有两种：这条街停业封租，或买下也收不到钱。
         // 两种情况都必须说出来 —— “买下也拿不到租”正是玩家最该知道的事（
         // 实测 take/seed=11 第13天就碰到了，而旧写法直接 return ''，一个字不提）。
@@ -815,7 +852,9 @@ function renderChoice(el, state, p, actions) {
         // 正是 #3358 让我修的那个病，只是这次两句话在同一屏上。
         // 改成说清单位：按此刻满租要**收几次**才够本，并明写租金只在对手停过来时收。
         const payouts = roundsToRecover(pending.price, rent);
-        return `<p class="hint">此刻这条街 租 ${money(rent)}；账面：按这个价收到 ${payouts} 次才够本`
+        // #4030c：「这条街」在本屏另有一个数（原来那间的合计），而这句给的是**这间店**的租。
+        // 两次独立复验都在同一处被绕住，所以这里点名到店。
+        return `<p class="hint">此刻这间 租 ${money(rent)}；账面：按这个价收到 ${payouts} 次才够本`
           + `（租金只在对手停到这块地上时收，不是每回合收；对手不走过来就不兑现）。</p>${ledgerRows}`;
       })():''}
       <button data-act="buy" ${poor ? 'disabled' : ''}>买下</button><button data-act="skip">放弃</button>`);

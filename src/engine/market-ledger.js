@@ -120,6 +120,9 @@ export function buyLedgerFacts(state, plotId, viewer) {
     rivalMaxRent, rivalName, big: !!plot.big,
     streetName: plot.street,
     streetMineCount: mineOnStreet.length,
+    // #4030c：屏上同一句话里出现两个租金数时，读者必须能看出各是哪间店的。
+    // 之前那句只写「你这条街」，于是「这间 5,600」与「这条街 5,600」看起来像互相矛盾。
+    streetMineName: mineOnStreet.map(x => x.name).join('、'),
     streetBefore, streetAfter, streetGain: streetAfter - streetBefore, streetClosedNow,
     // 买完的现金够被踩几次（只按此刻这一个租金档次算；租金会随等级和旺季涨，句中要写明「此刻」）。
     hitsCovered: rivalMaxRent > 0 ? Math.floor(cashAfter / rivalMaxRent) : null,
@@ -162,11 +165,19 @@ export function buyLedgerLines(state, plotId, viewer) {
     // 所以这句必须说「谁」「什么时候」「多收多少」，而不是一个叫「每轮到手」的数。
     // 停业时用的是「再次开业时」的价（否则两个数都是 0，等于什么都没说）。
     const when = f.streetClosedNow ? '、这条街再次开业时' : '，现在';
+    // #4030c：这一句曾经把**已经属于你的那几间的合计**写成了「街上任一店」。
+    // 真入口（360×640，cross/2 D1）读出来是：「对手停到你这条街的任一店，单次租金从
+    // 4,000 涨到 5,600」又说「这间自己…付 2,800」—— 前一句对刚买下的这间是假的，
+    // 而玩家正是拿这两句在判断买不买。现按**谁收多少**分开写：
+    //   · 你原有的那几间：合计 before → after（每个数都能用 rentFor 复算）；
+    //   · 这间新的：它自己多少。两句话各说一群店，不再互相冒充。
+    const mineLabel = f.streetMineCount === 1 ? `你原来那 1 间（${f.streetMineName}）`
+      : `你原来那 ${f.streetMineCount} 间（合计）`;
     const ownBit = f.rent > 0
-      ? `；这间自己也是一样，对手停到它上面付 ${n0(f.rent)}`
-      : '；这间自己此刻停业，收不到';
+      ? `；这间（${f.name}）单独算：对手停到它上面付 ${n0(f.rent)}`
+      : `；这间（${f.name}）此刻停业，收不到`;
     lines.push(`这条路是补齐：${f.streetName}你已有 ${f.streetMineCount} 间。`
-      + `补齐后${when}，对手停到你这条街的任一店，单次租金从 ${n0(f.streetBefore)} 涨到 ${n0(f.streetAfter)}`
+      + `补齐后${when}，对手停到${mineLabel}，单次租金从 ${n0(f.streetBefore)} 涨到 ${n0(f.streetAfter)}`
       + `（同一次多收 ${n0(f.streetGain)}）${ownBit}。`
       + '租金只在对手停过来时收，不是每回合收。');
   } else if (f.streetMineCount === 0) {
@@ -192,10 +203,13 @@ export function buyLedgerLines(state, plotId, viewer) {
     const hits = f.hitsCovered === 0
       ? `连一次都付不起（一次租就是 ${n0(f.rivalMaxRent)}）`
       : `够付 ${f.hitsCovered} 次`;
-    lines.push(`买完剩 ${n0(f.cashAfter)}；此刻对手店里最贵的一次租是 ${n0(f.rivalMaxRent)}`
-      + `（${f.rivalName}），${hits} —— 等级和旺季都会把租金再抬高。`);
+    // #4030c：「买完剩 N」已经写在第一行了，这里不再复述一遍（supervisor 原话：
+    // 「the equivalent rent and cash numbers recur in several paragraphs」）。
+    // 这一段真正要给的是**派生**的那一个数：这笔现金够付几次最贵的租。
+    lines.push(`现金压力：此刻对手店里最贵的一次租是 ${n0(f.rivalMaxRent)}`
+      + `（${f.rivalName}），买完这笔钱${hits} —— 等级和旺季都会把租金再抬高。`);
   } else {
-    lines.push(`买完剩 ${n0(f.cashAfter)}；此刻对手的店里还没有能收租的，现金压力先来自他们后头涨价。`);
+    lines.push('现金压力：此刻对手的店里还没有能收租的，先来自他们后头涨价。');
   }
 
   // ③ 对手走位：不由我决定的那一半，用局数说（与结算屏同一份表）。

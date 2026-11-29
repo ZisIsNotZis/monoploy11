@@ -1,0 +1,853 @@
+{
+  "generatedAt": "2026-11-29T04:40:13.320Z",
+  "viewport": [
+    360,
+    640
+  ],
+  "entry": "/index.html?slice=1&style=cross&seed=2",
+  "port": 47705,
+  "checks": [
+    {
+      "id": "A1 entry boots from / (no query beyond the slice entry)",
+      "ok": true,
+      "detail": {
+        "entry": "/index.html?slice=1&style=cross&seed=2"
+      }
+    },
+    {
+      "id": "A2 target screen #1 (plot): every one of 2 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 2,
+        "rows": 2,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 rows on the first target screen are ≥44px, fully on screen, and hit themselves",
+      "ok": true,
+      "detail": [
+        {
+          "h": 44,
+          "text": "晨光街小店 街角店主 升完 2,000→4,000"
+        },
+        {
+          "h": 44,
+          "text": "月色街茶铺 街角店主 升完 2,000→4,000"
+        }
+      ]
+    },
+    {
+      "id": "A2 target screen #2 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 8,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A4 buy screen leads with 售价 · 买完剩 · 对手停到这间付你, as its first content line",
+      "ok": true,
+      "detail": {
+        "lead": "售价 8,000 · 买完剩 34,000 · 对手停到这间付你 5,600",
+        "rows": [
+          "购买 小地产 Lv.1（无主已建）",
+          "售价 8,000 · 买完剩 34,000 · 对手停到这间付你 5,600",
+          "买下就归你，付出去的钱换成同价的地。资金不够付租会破产。"
+        ]
+      }
+    },
+    {
+      "id": "A4 买下 is on screen and hits itself",
+      "ok": true,
+      "detail": [
+        {
+          "rect": [
+            10,
+            584,
+            166,
+            48
+          ],
+          "inside": true,
+          "hit": true,
+          "text": "买下",
+          "disabled": false,
+          "id": null,
+          "street": null,
+          "i": 0
+        },
+        {
+          "rect": [
+            176,
+            584,
+            166,
+            48
+          ],
+          "inside": true,
+          "hit": true,
+          "text": "放弃",
+          "disabled": false,
+          "id": null,
+          "street": null,
+          "i": 1
+        }
+      ]
+    },
+    {
+      "id": "A4 buy buttons present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "id": "A2 target screen #3 (plot): every one of 3 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 3,
+        "rows": 3,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #4 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 10,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #5 (plot): every one of 2 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 2,
+        "rows": 2,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #6 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 11,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #7 (plot): every one of 2 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 2,
+        "rows": 2,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #8 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 13,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #9 (plot): every one of 1 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 1,
+        "rows": 1,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #10 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 13,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #11 (plot): every one of 1 map targets has a panel row",
+      "ok": true,
+      "detail": {
+        "heading": "翻修",
+        "mapTargets": 1,
+        "rows": 1,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A2 target screen #12 (street): all 4 rows point at real map targets",
+      "ok": true,
+      "detail": {
+        "heading": "旺季",
+        "mapTargets": 13,
+        "rows": 4,
+        "missingIds": [],
+        "notOnMap": []
+      }
+    },
+    {
+      "id": "A6 pressing 沿用本局规则 starts a new game at its day 1",
+      "ok": true,
+      "detail": {
+        "url": "http://127.0.0.1:47705/index.html?slice=1&style=grow&seed=3&cross=1",
+        "kind": "action",
+        "day": 0,
+        "heading": ""
+      }
+    },
+    {
+      "id": "A3 no screen promises more cards than it shows",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "id": "A3 an empty hand is reachable and says 手里没有卡了 (not a card count)",
+      "ok": true,
+      "detail": [
+        {
+          "day": 2,
+          "dice": "晨光街停业 · 还剩 1 天你的小店、茶铺暂不收租月色街茶铺停业 · 还剩 1 天你的这间店暂不收租出发 · 固定 1 步手里没有卡了",
+          "budget": "手里没有卡了：按「出发」，下一次补给在第 4 天。"
+        },
+        {
+          "day": 3,
+          "dice": "掷骰 · 1–6 步手里没有卡了",
+          "budget": "手里没有卡了：掷骰前进，下一次补给在第 4 天。"
+        },
+        {
+          "day": 4,
+          "dice": "掷骰 · 1–6 步手里没有卡了",
+          "budget": "手里没有卡了：掷骰前进，下一次补给在第 7 天。"
+        },
+        {
+          "day": 5,
+          "dice": "晨光街停业 · 还剩 1 天你的小店、茶铺暂不收租掷骰 · 1–6 步手里没有卡了",
+          "budget": "手里没有卡了：掷骰前进，下一次补给在第 7 天。"
+        }
+      ]
+    },
+    {
+      "id": "A5 the run reached the settlement screen",
+      "ok": true,
+      "detail": {
+        "day": 16,
+        "heading": "机会买家 的生意做到了最后"
+      }
+    },
+    {
+      "id": "A5 the recap advice is on the settlement's first screen (fully on screen, nothing covers it)",
+      "ok": true,
+      "detail": {
+        "text": "复盘建议：第 4 天开售就去拿街心书屋：本局机会买家第 4 天用 26,000 拿走了它，你踩到它 1 次、付了 9,600。同规则 72 局里先拿到它的 31 局，平均实收 11",
+        "rect": [
+          10,
+          287,
+          340,
+          76.8
+        ]
+      }
+    },
+    {
+      "id": "A5 both replay buttons are on the settlement's first screen",
+      "ok": true,
+      "detail": [
+        {
+          "mode": "same",
+          "inside": true,
+          "hit": true
+        },
+        {
+          "mode": "operate",
+          "inside": true,
+          "hit": true
+        }
+      ]
+    },
+    {
+      "id": "A2 at least one target was answered from the panel row (the new path is real)",
+      "ok": true,
+      "detail": {
+        "rowAnswers": 12,
+        "mapAnswers": 0,
+        "pickScreens": 12
+      }
+    },
+    {
+      "id": "no uncaught page errors during the run",
+      "ok": true,
+      "detail": []
+    }
+  ],
+  "lastDay": 16,
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "counts": {
+    "pickScreens": 12,
+    "rowAnswers": 12,
+    "mapAnswers": 0,
+    "buyScreens": 2
+  },
+  "firstPick": {
+    "kind": "pick",
+    "day": 1,
+    "heading": "翻修",
+    "lead": "",
+    "diceText": "",
+    "budgetText": "还能用 2 张卡，随后掷骰。下次补给：第 4 天。翻修 → 旺季；停业 → 定步。也可以留牌等时机。",
+    "cardButtons": 0,
+    "panelRows": [
+      {
+        "rect": [
+          10,
+          534,
+          167.5,
+          44
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "晨光街小店 街角店主 升完 2,000→4,000",
+        "disabled": false,
+        "id": "3,1",
+        "street": null
+      },
+      {
+        "rect": [
+          182.5,
+          534,
+          167.5,
+          44
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "月色街茶铺 街角店主 升完 2,000→4,000",
+        "disabled": false,
+        "id": "9,9",
+        "street": null
+      }
+    ],
+    "mapTargets": [
+      {
+        "rect": [
+          86.3,
+          70,
+          27.5,
+          27.5
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "•晨光街小店街角店主租 2,000",
+        "disabled": false,
+        "id": "3,1",
+        "street": null
+      },
+      {
+        "rect": [
+          258,
+          298.8,
+          27.5,
+          27.5
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "•月色街茶铺街角店主租 2,000",
+        "disabled": false,
+        "id": "9,9",
+        "street": null
+      }
+    ],
+    "rows": [
+      {
+        "rect": [
+          10,
+          387.7,
+          340,
+          33.6
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "翻修",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "H3"
+      },
+      {
+        "rect": [
+          10,
+          433.3,
+          340,
+          57.6
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "免费让己方一栋已建房屋升 1 级，最高 3 级。先升级，再涨价，制造收租窗口。点地图上的地产，或点下面的店名",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          502.8,
+          340,
+          19.2
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "升完每间 2,000→4,000（单栋 +2,000）",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          534,
+          340,
+          44
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "晨光街小店 街角店主 升完 2,000→4,000 月色街茶铺 街角店主 升完 2,000→4,000",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "UL"
+      },
+      {
+        "rect": [
+          10,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "取消",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "BUTTON"
+      }
+    ],
+    "panelScroll": {
+      "top": 0,
+      "client": 262,
+      "height": 262
+    },
+    "buttons": [
+      {
+        "rect": [
+          10,
+          534,
+          167.5,
+          44
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "晨光街小店 街角店主 升完 2,000→4,000",
+        "disabled": false,
+        "id": "3,1",
+        "street": null,
+        "i": 0
+      },
+      {
+        "rect": [
+          182.5,
+          534,
+          167.5,
+          44
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "月色街茶铺 街角店主 升完 2,000→4,000",
+        "disabled": false,
+        "id": "9,9",
+        "street": null,
+        "i": 1
+      },
+      {
+        "rect": [
+          10,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "取消",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "i": 2
+      }
+    ],
+    "panelText": "翻修免费让己方一栋已建房屋升 1 级，最高 3 级。先升级，再涨价，制造收租窗口。点地图上的地产，或点下面的店名升完每间 2,000→4,000（单栋 +2,000） 晨光街小店 街角店主 升完 2,000→4,000 月色街茶铺 街角店主 升完 2,000→4,000取消",
+    "advice": null,
+    "replay": [],
+    "roll": null
+  },
+  "firstBuy": {
+    "kind": "buy",
+    "day": 1,
+    "heading": "购买 小地产 Lv.1（无主已建）",
+    "lead": "售价 8,000 · 买完剩 34,000 · 对手停到这间付你 5,600",
+    "diceText": "",
+    "budgetText": "",
+    "cardButtons": 0,
+    "panelRows": [],
+    "mapTargets": [],
+    "rows": [
+      {
+        "rect": [
+          10,
+          203,
+          340,
+          33.6
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "购买 小地产 Lv.1（无主已建）",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "H3"
+      },
+      {
+        "rect": [
+          10,
+          250.6,
+          340,
+          22.4
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "售价 8,000 · 买完剩 34,000 · 对手停到这间付你 5,600",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          287,
+          340,
+          19.2
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "买下就归你，付出去的钱换成同价的地。资金不够付租会破产。",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          318.2,
+          340,
+          57.6
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "此刻这间 租 5,600；账面：按这个价收到 2 次才够本（租金只在对手停到这块地上时收，不是每回合收；对手不走过来就不兑现）。",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          387.7,
+          340,
+          38.4
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "本局账本：现金 42,000 → 34,000，地产标价 +8,000，总资产不变。",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          438.1,
+          340,
+          76.8
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "这条路是补齐：晨光街你已有 1 间。补齐后，现在，对手停到你原来那 1 间（晨光街小店），单次租金从 8,000 涨到 11,200（同一次多收 3,200）；这间（晨光街茶铺）单独算：对手停到它上面付 5,600。租金只在对手停过来时收，",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          526.9,
+          340,
+          38.4
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "现金压力：此刻对手店里最贵的一次租是 2,000（晚风街小店），买完这笔钱够付 17 次 —— 等级和旺季都会把租金再抬高。",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          577.2,
+          340,
+          38.4
+        ],
+        "inside": true,
+        "hit": false,
+        "text": "同规则 72 局（grow/take/cross × seed 1–24）：这间店整局被踩到 0.24 次/局（13 间店平均 0.28 次）。",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "P"
+      },
+      {
+        "rect": [
+          10,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "买下",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "BUTTON"
+      },
+      {
+        "rect": [
+          176,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "放弃",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "tag": "BUTTON"
+      }
+    ],
+    "panelScroll": {
+      "top": 0,
+      "client": 447,
+      "height": 497
+    },
+    "buttons": [
+      {
+        "rect": [
+          10,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "买下",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "i": 0
+      },
+      {
+        "rect": [
+          176,
+          584,
+          166,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "放弃",
+        "disabled": false,
+        "id": null,
+        "street": null,
+        "i": 1
+      }
+    ],
+    "panelText": "购买 小地产 Lv.1（无主已建）售价 8,000 · 买完剩 34,000 · 对手停到这间付你 5,600 买下就归你，付出去的钱换成同价的地。资金不够付租会破产。 此刻这间 租 5,600；账面：按这个价收到 2 次才够本（租金只在对手停到这块地上时收，不是每回合收；对手不走过来就不兑现）。本局账本：现金 42,000 → 34,000，地产标价 +8,000，总资产不变。这条路是补齐：晨光街你已有 1 间。补齐后，现在，对手停到你原来那 1 间（晨光街小店），单次租金从 8,000 涨到 11,200（同一次多收 3,200）；这间（晨光街茶铺）单独算：对手停到它上面付 5,600。租",
+    "advice": null,
+    "replay": [],
+    "roll": null
+  },
+  "results": {
+    "day": 16,
+    "heading": "机会买家 的生意做到了最后",
+    "advice": {
+      "rect": [
+        10,
+        287,
+        340,
+        76.8
+      ],
+      "inside": true,
+      "hit": true,
+      "text": "复盘建议：第 4 天开售就去拿街心书屋：本局机会买家第 4 天用 26,000 拿走了它，你踩到它 1 次、付了 9,600。同规则 72 局里先拿到它的 31 局，平均实收 11,948（5 局一分没收到）—— 这笔钱不靠你停在旁边，靠对",
+      "disabled": false,
+      "id": null,
+      "street": null
+    },
+    "replay": [
+      {
+        "mode": "same",
+        "rect": [
+          12,
+          489.9,
+          163,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "沿用本局规则",
+        "disabled": false,
+        "id": null,
+        "street": null
+      },
+      {
+        "mode": "operate",
+        "rect": [
+          185,
+          489.9,
+          163,
+          48
+        ],
+        "inside": true,
+        "hit": true,
+        "text": "试试开门营业（实验）",
+        "disabled": false,
+        "id": null,
+        "street": null
+      }
+    ],
+    "scroll": {
+      "top": 0,
+      "client": 447,
+      "height": 967
+    },
+    "rows": [
+      {
+        "tag": "H3",
+        "inside": true,
+        "text": "机会买家 的生意做到了最后"
+      },
+      {
+        "tag": "P",
+        "inside": true,
+        "text": "你与获胜者相差 32,800 资产。"
+      },
+      {
+        "tag": "P",
+        "inside": true,
+        "text": "复盘建议：第 4 天开售就去拿街心书屋：本局机会买家第 4 天用 26,000 拿走了它，你踩到它 1 次、付了 9,600。同规则 72 "
+      },
+      {
+        "tag": "SECTION",
+        "inside": true,
+        "text": "下一局，第 1 天怎么开工？ 这局第 1 天，你出门花 8,000 买下晨光街茶铺。 开局停在晨光街：不走，营业收 900；代价是本回合不移"
+      },
+      {
+        "tag": "TABLE",
+        "inside": false,
+        "text": "店主资金地产总资产机会买家36,20074,000110,200街角店主29,40048,00077,400穿街高手2,40048,0005"
+      },
+      {
+        "tag": "SECTION",
+        "inside": false,
+        "text": "这局，你做了什么第 1 天 · 你花 8,000 买下晨光街茶铺，后来没收到它的租。第 4 天 · 你免费把晨光街小店升到 3 级。"
+      },
+      {
+        "tag": "P",
+        "inside": false,
+        "text": "按日终资产：第 1 天就落后 4,000（第 2 名）；第 16 天日终第 2 名（落后 32,800）。"
+      },
+      {
+        "tag": "P",
+        "inside": false,
+        "text": "全 16 天里，你和第一名的差距在第 13 天到第 15 天之间拉开得最多：第 13 天落后 1,000，第 15 天落后 32,800。"
+      },
+      {
+        "tag": "DETAILS",
+        "inside": false,
+        "text": "逐日落后第一名多少（可对着上面两个数看）第 1 天 4,000 · 第 2 天 3,000 · 第 3 天 9,000 · 第 4 天 2,"
+      },
+      {
+        "tag": "P",
+        "inside": false,
+        "text": "资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000"
+      },
+      {
+        "tag": "P",
+        "inside": false,
+        "text": "你收租 0，付租 11,600，用了 13 张卡，完成 0 次接盘。"
+      },
+      {
+        "tag": "DETAILS",
+        "inside": false,
+        "text": "你升级过的店，本局到底回本没有（6 步 / 3 间，0 步够本，1 间从未被踩到）晨光街小店（免费翻修 升到 2 级，第 1 天）：实收 1"
+      },
+      {
+        "tag": "DETAILS",
+        "inside": false,
+        "text": "回看你改变局面的回合第 1 天 · 资金 -8,000 / 资产 +4,000街角店主 使用 翻修 → 晨光街小店，升到 2 级，租 4,0"
+      }
+    ]
+  },
+  "secondGame": {
+    "url": "http://127.0.0.1:47705/index.html?slice=1&style=grow&seed=3&cross=1",
+    "kind": "action",
+    "day": 0,
+    "heading": ""
+  },
+  "stall": null,
+  "runtimeErrors": []
+}

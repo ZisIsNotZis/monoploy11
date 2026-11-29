@@ -325,9 +325,12 @@ export function streetCardModel(state, viewer, cardId) {
     const net = cardId === 'inflate' ? (afterMine - mine) - (afterOpponent - opponent)
       : cardId === 'close' ? (opponent - afterOpponent) - (mine - afterMine)
       : null;
+    // #4030b：行本身要能按（地图上的街块只有 27.5px 高）。
+    // 给的是这条街上**地图会画出来的**那几块 id，顺序与 state.map.plots 一致；
+    // 渲染层取第一块交给 actions.pickPlot，与其他目标同一个动作，不另开一条作答路径。
     return { street, mineCount, oppCount, unowned, mine, opponent,
       after: { mine: afterMine, opponent: afterOpponent }, net,
-      closed, inflate, owned: mineCount + oppCount, plotRents };
+      closed, inflate, owned: mineCount + oppCount, plotRents, plotIds: plots.map(x => x.id) };
   });
   // 只留「用卡会影响谁」的街：全无主的街放上去只是噪声。
   return rows.filter(r => r.owned > 0);
