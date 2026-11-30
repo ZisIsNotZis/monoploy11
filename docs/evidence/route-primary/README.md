@@ -47,6 +47,18 @@
 `slice-route-choice`（折叠区仍在 DOM 且带步数分组）、`direction-tie`（345 帧无逐字相同）。
 四组共 17 项全绿。
 
+## 发布回执
+
+```
+$ git push origin HEAD:refs/heads/master
+   da12f6c..ff29245  HEAD -> master
+$ git ls-remote origin refs/heads/master
+ff292453c473768f42e68126517aca5c73d358e5\trefs/heads/master
+```
+
+全量（同一次运行）：783 项 / 768 通过 / 14 失败 / 1 跳过；失败的 14 个名字与上一片逐条相同，
+没有一条与本次呈现改动相关。**不能用全量数字给本片背书**，判据是上面四条用例与两张 360×640 实拍。
+
 ## 边界
 
 - 只在 Chromium headless 的 360×640 上实拍与量几何；未测真实触屏的展开手感，
