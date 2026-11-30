@@ -232,6 +232,26 @@ export function routePreview(state, player, forkNode, id, remainingSteps) {
   return { text, outlook, outlookDetail, nodes: [...near] };
 }
 
+// #4438：岔口两条路线「后续是不是一样」的判定，只有这一份实现。
+//
+// 输入是**未筛 tier** 的完整 5 步条目（`{depth, entry}`）。上一版在渲染层比的是
+/// 筛过 tier>=3 的那一层，于是「两边都空」被说成了事实上的空：实测 327 个 direction 帧里
+// 111 帧第一行相同，其中 14 帧被明说「两条落点与后续一样」，而 14/14 的完整清单都不同。
+//
+// 比的是「我这条路上有、另一条路上没有」的条目集合，不是字符串相等：深度不同但条目相同的
+// 两条路（同一条路的不同步数）本来就该算不一样 —— 步数本身也是后果（早到 vs 晚到）。
+export function outlookVerdict(a = [], b = []) {
+  const key = it => `${it.depth} 步后 ${it.entry}`;
+  const mine = a.map(key), theirs = b.map(key);
+  const same = mine.length === theirs.length && mine.every((x, i) => x === theirs[i]);
+  return {
+    same,
+    // 每侧「独有的第一条」—— 折叠区标题就抬这一条。
+    leadA: a.find(it => !theirs.includes(key(it))) ?? null,
+    leadB: b.find(it => !mine.includes(key(it))) ?? null,
+  };
+}
+
 export function sliceTargetIds(state, player, cardId) {
   return state.map.plots.filter(plot=>{
     const pr=state.properties[plot.id],owner=state.players.find(p=>p.id===pr?.ownerId);

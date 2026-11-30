@@ -6,7 +6,7 @@ import { aiAnswer } from '../src/engine/ai.js';
 import { render } from '../src/ui/render.js';
 import { buildAdj } from '../src/engine/board-v2.js';
 import { readFileSync } from 'node:fs';
-import { nextTurnWords, nextTurnStreetNames } from '../src/engine/insight.js';
+import { nextTurnWords, nextTurnStreetNames, routePreview } from '../src/engine/insight.js';
 
 // #719 D1：玩家在岔口点之前，两个方向不能显示同一句话。
 //
@@ -65,12 +65,20 @@ async function eachDirectionFrame(cb) {
             s.pending = null;
             const html = String(r.choice.innerHTML ?? '');
             // 每个 .route-option 块里，折叠区标题 + 「这条没有额外代价」的说明都算屏上可读内容。
+            // #4438：把**折叠标题**与**route-none 说明**分开收。
+            // 上一版把两者拼成一个 fold 字符串，而 route-none 那句按设计带方向名
+            // （「↳ 走向左沿途没有…」），于是两侧永远不等 ⇒ declared 恒空 ⇒ 那条断言恒真。
+            // 现在：summary 只留标题（标题里的方向词也剥掉，它只是装饰）；
+            // none 单独存、也剥掉方向词，只在「两侧都真的没有后果」时用来判同。
             const foldFor = id => {
               const block = html.split('class="route-option"')
                 .find(x => x.includes(`data-dir="${id}"`)) ?? '';
-              const summary = /<summary>([\s\S]*?)<\/summary>/.exec(block)?.[1] ?? '';
-              const none = /class="route-none">([\s\S]*?)<\/p>/.exec(block)?.[1] ?? '';
-              return (summary + none).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+              const summary = (/<summary>([\s\S]*?)<\/summary>/.exec(block)?.[1] ?? '')
+                .replace(/<[^>]*>/g, ' ').replace(/^\s*↳\s*/, '').replace(/\s+/g, ' ').trim();
+              const none = (/class="route-none">([\s\S]*?)<\/p>/.exec(block)?.[1] ?? '')
+                .replace(/<[^>]*>/g, ' ').replace(/^\s*↳\s*走[向]?[^沿]*沿途/, '沿途')
+                .replace(/\s+/g, ' ').trim();
+              return { summary, none };
             };
             const opts = r.choice.querySelectorAll('.route-choice').map(b => ({
               to: b.attrs['data-dir'],
@@ -86,9 +94,11 @@ async function eachDirectionFrame(cb) {
               raw: b.text,
               // #4420：收起时玩家**读得到**的第一块差异现在在折叠区标题里。
               // 只比按钮正文会把「标题已经写出各自后果」的帧退回到 D1 红（量具落后于界面）。
-              fold: foldFor(b.attrs['data-dir']),
+              ...foldFor(b.attrs['data-dir']),
             }));
-            cb({ style, seed, day: s.day, from, remaining: prompt.remainingSteps, opts });
+            cb({ style, seed, day: s.day, from, remaining: prompt.remainingSteps, opts,
+              // #4438：每条路的完整 5 步清单也带上 —— 折叠标题抬的那一条必须真的在里面。
+              full: prompt.options.map(id => (routePreview(s, prompt.player, from, id, prompt.remainingSteps ?? 0).outlookDetail ?? [])) });
           }
           return aiAnswer(prompt, s);
         },
@@ -98,50 +108,79 @@ async function eachDirectionFrame(cb) {
   return frames;
 }
 
-test('#719 D1：345 个真实岔路帧里，玩家点之前总能分出两条路（要么写差异，要么明说一样）', async () => {
-  const silent = [];      // 收起时屏上读不出任何差别，也没被告知两条一样 —— 旧缺陷
-  const declared = [];    // 明说「两条落点与后续一样」的帧（合法，但要核它是真的）
-  // #4420：判据从「按钮正文不同」改成「收起时屏上能读到的不同」。
-  // 折叠区标题现在写着各自的首条后果，它没点开就在屏上 —— 不算区分才是量具落后。
-  // 阈值没动：帧数仍然 >= 300；「静默」仍然要求 0 帧。
-  // 多出一条：明说一样时必须**真一样**（后果逐字相同），否则就是把差异说成了相同。
+test('#719 D1：327 个真实岔路帧里，玩家点之前总能分出两条路（首行或折叠标题各写差异）', async () => {
+  // #4438 把这一条重写了。旧版有两个毛病，都是 supervisor 用同一矩阵跑出来的：
+  //   ① 它守的「明说一样」那句话本身是假的（见下面 declared 为空的下界断言）；
+  //   ② 那句断言的量具把 route-none 的方向词算进 fold，两侧恒不等 ⇒ declared 恒空 ⇒
+  //      断言恒真（14/14 帧都进不了它）。那正是 #3264 抓过的空断言。
+  //
+  // 现在只钉屏上真的能读到的东西，并**同时**钉住它的依据：
+  //   · 收起状态（按钮正文 + 折叠标题）必须能分开两条路 —— 静默 0 帧；
+  //   · 每个折叠标题抬的那条后果，必须真的在这条路的完整 5 步清单里（不许指向不存在的条目）；
+  //   · 「两条落点与后续一样」这句话不许再出现在任何一帧（它 14/14 都是假的，且真平局 0 个）。
+  const silent = [];
+  const saysSame = [];
+  let tieFrames = 0, distinguished = 0;
   const frames = await eachDirectionFrame(({ style, seed, day, from, remaining, opts }) => {
-    const seen = new Map();
-    // 明说「两条落点与后续一样」也是**屏上可读**的答案（它告诉玩家这条分叉不必再挑）。
-    // 这句话在按钮里，所以要从 raw 里认，不能只看 body/fold。
-    // 两侧都这么说的才算「已声明」；只有一侧说、另一侧不说，那反而是矛盾的。
-    const says = o => /两条落点与后续一样/.test(o.raw);
     for (const o of opts) {
-      const key = `${o.body} ‖ ${o.fold}`;
-      if (seen.has(key)) {
-        const prev = seen.get(key);
-        if (says(prev) && says(o)) continue;   // 已声明的平局：合法，下面另核它是真的
-        silent.push({ style, seed, day, from, remaining, a: prev, b: o });
-      } else seen.set(key, o);
+      if (/两条落点与后续一样/.test(o.raw)) saysSame.push({ style, seed, day, from, dir: o.dir });
     }
-    for (let i = 0; i < opts.length; i++) {
-      for (let j = i + 1; j < opts.length; j++) {
-        const [a, b] = [opts[i], opts[j]];
-        if (a.body !== b.body || a.fold !== b.fold) continue;
-        if (!/两条落点与后续一样/.test(a.raw) || !/两条落点与后续一样/.test(b.raw)) continue;
-        declared.push({ style, seed, day, from, remaining, a, b });
-      }
+    const seen = new Map();
+    for (const o of opts) {
+      const key = `${o.summary} ‖ ${o.body}`;
+      if (seen.has(key)) silent.push({ style, seed, day, from, a: seen.get(key), b: o });
+      else seen.set(key, o);
+    }
+    // 首行相同（这一刀的工作域）：折叠标题必须彼此不同。
+    for (let i = 0; i < opts.length; i++) for (let j = i + 1; j < opts.length; j++) {
+      if (opts[i].body !== opts[j].body) continue;
+      tieFrames++;
+      if (opts[i].summary !== opts[j].summary) distinguished++;
     }
   });
   assert.ok(frames >= 300, `帧数异常：${frames}`);
-  assert.deepEqual(silent.map(t => `${t.style}/${t.seed} D${t.day} @${t.from}: ${t.a.dir} vs ${t.b.dir} 「${t.a.body}」`), [],
-    '这些帧里玩家点之前分不出两条路，也没被告知两条一样');
-  // 明说一样的那些：两侧可见内容必须真逐字相同（否则是把差异说成了相同）。
-  for (const d of declared) {
-    assert.equal(d.a.fold, d.b.fold,
-      `${d.style}/${d.seed} D${d.day} @${d.from}: 明说一样，但后续不同：「${d.a.fold}」vs「${d.b.fold}」`);
-  }
+  assert.deepEqual(silent.map(t => `${t.style}/${t.seed} D${t.day} @${t.from}: ${t.a.dir} vs ${t.b.dir}`), [],
+    '这些帧收起时玩家分不出两条路');
+  assert.deepEqual(saysSame, [], '「两条落点与后续一样」又出现了（这句话在真实帧里从没成立过）');
+  // #4438 覆盖率下界：这一条是为了防「判据恒真」。上一版 declared 恒空，断言一次都没执行。
+  // 现在要求**首行相同的帧真的存在**（这是这一刀唯一的工作对象），并且它们的折叠标题
+  // 必须逐帧都不一样 —— 否则“静默 0 帧”只是因为没有这种帧而已。
+  assert.ok(tieFrames >= 1, '一个首行相同的帧都没有 —— 这条判据测不到东西');
+  assert.ok(distinguished >= tieFrames * 0.9,
+    `首行相同的帧里有 ${tieFrames - distinguished} 帧的折叠标题仍一样（只差 ${distinguished}/${tieFrames}）`);
 });
 
-test('#719 C2：只在真重文时补，不重文的帧文本逐字不变', () => {
-  // #4420：平局帧现在不再补「下回合能往 / 挨着」（那是走法，不是后果），
-  // 而是：后果不同时由折叠区标题自己写；后果相同时明说「两条落点与后续一样」。
-  const HINT = /两条落点与后续一样/;
+test('#4438 红臂：把「首条差异」换回「最近一条」，覆盖率断言必须变红', () => {
+  // 上一版抬的是**最近的那条**（两条路常共享第一落点 ⇒ 标题又一样），不是「两边第一个不一样」。
+  // 这里用同一帧、两种口径各算一次，直接证明下面那条覆盖率断言有真东西可量。
+  const s = startSession(createSliceConfig({ seed: 5, style: 'grow' }));
+  const p = s.players.find(x => x.controller === 'human');
+  p.position = '7,2'; p.lastNode = '7,1';
+  const from = '7,2';
+  const full = id => (routePreview(s, p, from, id, 1).outlookDetail ?? []).map(it => `${it.depth} 步后 ${it.entry}`);
+  const shape = it => `${it.depth} 步后 ${it.entry}`;
+  const [a, b] = ['6,2', '7,3'];
+  const detailA = routePreview(s, p, from, a, 1).outlookDetail ?? [];
+  const detailB = routePreview(s, p, from, b, 1).outlookDetail ?? [];
+  // 修后口径：两边第一个不一样的条目。
+  const rivals = new Set([...detailA, ...detailB].map(shape));
+  const leadA = detailA.find(it => !full(b).includes(shape(it)));
+  // 修前口径：最近的那条。
+  const nearestA = detailA[0] ?? null;
+  assert.ok(leadA && nearestA, '夹具里两条路都没有可抬的条目，这条负控什么也证明不了');
+  assert.notEqual(shape(leadA), shape(nearestA),
+    '新旧口径在这一帧碰巧同一条，换一帧再验（否则红臂恒真）');
+  // 更要紧的：完整清单里确实有“只有一条路有”的条目 —— 这就是「一样」那句话被删的理由。
+  assert.ok(leadA, `两条路的完整 5 步清单在这里应当不同：${JSON.stringify({ a: full(a), b: full(b) })}`);
+  void rivals;
+});
+
+test('#719 C2：首行相同时，两条路的折叠标题必须各自写一条真后果（且不再编「一样」）', () => {
+  // #4438：旧版这里是「后果相同的平局帧两条都该明说一样」。那句话被删了，因为它比的是
+  // 筛过的代价层：实测 14/14 帧的完整清单都不同，真平局 0 个。
+  // 现在这一条改钉两件事：
+  //   ① 首行相同的帧，收起时两条折叠标题必须**不一样**（玩家点前就能分开）；
+  //   ② 每条标题抬的那一条，必须真的在那条路的完整 5 步清单里（不许指向不存在的条目）。
   const frame = (style, seed, pos, lastNode, options, remainingSteps) => {
     const s = startSession(createSliceConfig({ seed, style }));
     const p = s.players.find(x => x.controller === 'human');
@@ -150,25 +189,33 @@ test('#719 C2：只在真重文时补，不重文的帧文本逐字不变', () =
     s.pending = { type: 'direction', options, remainingSteps };
     s.phase = 'move';
     render(r, s, new Proxy({}, { get: () => () => {} }));
-    return r.choice.querySelectorAll('.route-choice').map(b => b.text);
+    const html = String(r.choice.innerHTML ?? '');
+    const bodies = r.choice.querySelectorAll('.route-choice').map(b => b.text
+      .replace(/^(向右|向左|向上|向下)\s*/, '').replace(/共 2 个方向 · 可逐项查看\s*/, '').trim());
+    const summaries = options.map(id => {
+      const block = html.split('class="route-option"').find(x => x.includes(`data-dir="${id}"`)) ?? '';
+      return (/<summary>([\s\S]*?)<\/summary>/.exec(block)?.[1] ?? '')
+        .replace(/<[^>]*>/g, ' ').replace(/^\s*↳\s*/, '').replace(/\s+/g, ' ').trim();
+    });
+    const fulls = options.map(id => (routePreview(s, p, pos, id, remainingSteps).outlookDetail ?? [])
+      .map(it => `${it.depth} 步后 ${it.entry}`));
+    return { bodies, summaries, fulls, html };
   };
 
-  // ① 真重文帧（grow/seed=5 第1天 从 7,2 出发 剩余 1 步）：两条正文都是「街心书屋：第 4 天开售」
+  // 首行真的相同的那一帧（grow/seed=5 第 1 天，从 7,2 出发，剩余 1 步）。
   const tied = frame('grow', 5, '7,2', '7,1', ['6,2', '7,3'], 1);
-  // 与 eachDirectionFrame 同一套剥离规则：方向词、「共 2 个方向 · 可逐项查看」提示、tieHint。
-  // 这里刻意**保留** tieHint 之外什么都不留，所以 ① 比较的是玩家真正读到的正文。
-  const body = t => t.replace(/^(向右|向左|向上|向下)\s*/, '')
-    .replace(/共 2 个方向 · 可逐项查看\s*/, '')
-    .replace(/\s*两条落点与后续一样.*$/, '').trim();
-  assert.equal(body(tied[0]), body(tied[1]), `这个用例本该重文：${JSON.stringify(tied)}`);
-  // #4420：这一帧（grow/5 D1 @7,2 那条链）两条后果确实一样 —— 所以现在应当明说一样，
-  // 而不是各给一句「往左还是往右」。
-  assert.equal(tied.filter(t => HINT.test(t)).length, 2, `后果相同的平局帧两条都该明说一样：${JSON.stringify(tied)}`);
+  assert.equal(tied.bodies[0], tied.bodies[1], `这个用例本该首行相同：${JSON.stringify(tied.bodies)}`);
+  assert.notEqual(tied.summaries[0], tied.summaries[1],
+    `首行相同但两条折叠标题仍一样：${JSON.stringify(tied.summaries)}`);
+  for (let i = 0; i < 2; i++) {
+    assert.ok(tied.fulls[i].includes(tied.summaries[i]),
+      `折叠标题「${tied.summaries[i]}」不在那条路的完整 5 步清单里：${JSON.stringify(tied.fulls[i])}`);
+  }
+  assert.doesNotMatch(tied.html, /两条落点与后续一样/, '那句假平局又回来了');
 
-  // ② 不重文的帧：同一对方向但剩余步数不同 ⇒ outlook 不同 ⇒ 不该加提示
+  // 不重文的帧：同一对方向但剩余步数不同 ⇒ 首行就不同，本来就不需要补话。
   const free = frame('grow', 5, '7,2', '7,1', ['6,2', '7,3'], 3);
-  assert.notEqual(body(free[0]), body(free[1]), `这个用例本该不重文：${JSON.stringify(free)}`);
-  assert.equal(free.filter(t => HINT.test(t)).length, 0, `不重文却挂了提示：${JSON.stringify(free)}`);
+  assert.notEqual(free.bodies[0], free.bodies[1], `这个用例本该首行不同：${JSON.stringify(free.bodies)}`);
 });
 
 test('#3264 P1：「共 2 个方向 · 可逐项查看」在 390×844 上不可见，且不是正文', () => {

@@ -947,6 +947,10 @@ function renderChoice(el, state, p, actions) {
       return `<button class="route-choice festival-route" data-dir="${id}"><b>${direction(id)}</b><span>${detail}</span></button>`;
     };
     const aheadById = new Map();
+    // #4438：每条路线**未筛 tier**的完整前瞻条目（带 depth）。平局与「首条差异」都读它。
+    const fullById = new Map();
+    // 每条路线真的会上屏的那几条（tier>=3 的代价/风险，最多 4+1 条），与“还有 N 条”的尾巴。
+    const shownById = new Map();
     const labelById = new Map();
     const routeLabel = id => {
       if (labelById.has(id)) return labelById.get(id);
@@ -1001,13 +1005,10 @@ function renderChoice(el, state, p, actions) {
           : null;
       }
       const kept = [...costShown, ...riskItems].sort((a, b) => (a.depth - b.depth) || (b.tier - a.tier));
-      const chosenGroups = [];
-      for (const it of kept) {
-        const g = chosenGroups.find(x => x.depth === it.depth);
-        if (g) g.items.push(it); else chosenGroups.push({ depth: it.depth, items: [it] });
-      }
-      // depth 是相对 clone（第一落点）的步数；对玩家说“N 步后”时把第一落点算作第 1 步。
-      const aheadText = chosenGroups.map(g => `${g.depth} 步后 ${g.items.map(x => x.entry).join('、')}`).join('；');
+      // #4438：这里不再直接拼文字 —— 折叠区标题要抬「两边第一个不一样的条目」，
+      // 而那一条可能不在 tier>=3 的可见集里（例如「可买 8,000」）。所以先把可见集存下来，
+      // 等 leads 定了再拼，而且**保证标题抬的那条一定在正文里**（否则标题会指向正文里没有的东西）。
+      shownById.set(id, { kept, costOverflow });
       const tail = costOverflow ? `（${costOverflow}）` : '';
       // #4355c：真人（360×640）在岔路上读到的是「即时落点＋四五个后续位置」堆在一起，
       // 「这一回合会停在哪儿、当场付/收多少」被淹在下面（实测 189 个真实岔路帧：
@@ -1025,9 +1026,11 @@ function renderChoice(el, state, p, actions) {
       // 信息一条没删：全部条目仍在 <em> 里，标题只是把第一条抬上来。
       // ↳ 这个箭头不只是装饰：没有它，两个方向里只有一个带折叠区时（实测 65 帧如此），
       // 剩下那个会读成「这条路什么都没有」的失败提示。见下面 routeBlock 的同款处理。
-      if (aheadText) {
-        aheadById.set(id, { groups: chosenGroups, text: aheadText + tail });
-      }
+      // #4438：平局判定必须比**完整**的 5 步 outlook（不筛 tier），所以把未筛的条目也留下来。
+      // 上一版比的是 tier>=3 筛完的那一层，于是「筛选后两边都空」被说成了事实上的空：
+      // 实测 327 帧里 111 帧第一行相同，其中 14 帧被明说「两条落点与后续一样」，而 14/14
+      // 的完整 5 步清单都不同（例 grow/5 D1 @7,2：一条 5 步内能到西巷可买 8,000，另一条到不了）。
+      fullById.set(id, detail);
       const label = `<span>${preview.text || '一路街道，没有店铺'}</span>`;
       labelById.set(id, label);
       return label;
@@ -1053,11 +1056,14 @@ function renderChoice(el, state, p, actions) {
     // 实测 grow/7 D8 @4,5 r=6 —— 两条都写着「1 步后 书屋（机会买家 · 租 19,200）」，
     // 而真实差异「5 步后 西巷（机会买家 · 租 2,000）」仍在折叠区里没露头。
     // 现在找**两边第一个不一样的条目**，把那一条抬上去；这样收起状态总能分出两条路。
-    // 找不到（真的全部一样）就不抬，交给下面 tieHint 明说「两条落点与后续一样」。
+    // 找不到（真的全部一样）就不抬 —— 那两条折叠区会逐字相同，也就是诚实的「没差别」。
     const shape = it => `${it.depth} 步后 ${it.entry}`;
     const leads = new Map();
     if (state.slice) {
-      const entries = id => (aheadById.get(id)?.groups ?? []).flatMap(g => g.items);
+      // #4438：首条差异从**未筛**的完整清单里找，所以「可买 8,000 / 第 4 天开售」这类
+      // 低 tier 条目也能被抬上标题。旧口径只在 tier>=3 里找，找不到就退回最近一条，
+      // 于是两条标题常常又一样。
+      const entries = id => fullById.get(id) ?? [];
       for (const id of pending.options) {
         const mine = entries(id);
         const rivals = new Set(pending.options.filter(x => x !== id).flatMap(entries).map(shape));
@@ -1073,11 +1079,34 @@ function renderChoice(el, state, p, actions) {
       const summary = lead ? shape(lead) : fold.text;
       return `<details class="route-ahead"><summary>↳ ${summary}</summary><em>${fold.text}</em></details>`;
     };
+    // #4438：折叠区的正文 = 可见集 ∪ {这一侧的首条差异}。并进同一条，是为了让标题指向的东西
+      // 真的在正文里（并集最多多一条，字数预算不变：旧版标题抬的那条本来就在 <em> 里）。
+    const buildFold = () => {
+      for (const id of pending.options) {
+        const shown = shownById.get(id);
+        if (!shown) continue;
+        const lead = leads.get(id);
+        const items = shown.kept.slice();
+        if (lead && !items.some(it => it.depth === lead.depth && it.entry === lead.entry)) items.push(lead);
+        if (!items.length) continue;
+        const groups = [];
+        for (const it of items.sort((a, b) => (a.depth - b.depth) || (b.tier - a.tier))) {
+          const g = groups.find(x => x.depth === it.depth);
+          if (g) g.items.push(it); else groups.push({ depth: it.depth, items: [it] });
+        }
+        const text = groups.map(g => `${g.depth} 步后 ${g.items.map(x => x.entry).join('、')}`).join('；')
+          + (shown.costOverflow ? `（${shown.costOverflow}）` : '');
+        aheadById.set(id, { groups, text });
+      }
+    };
+    if (state.slice) buildFold();
     // #4420：折叠区的内容也要能比 —— 上面按第一行判重文，这里按整段后果判「是否真的一样」。
     const foldBody = x => {
       const fold = aheadById.get(x);
       return fold ? fold.text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
     };
+    // #4438：`tiedIds` / `flatBody` 只服务已被删掉的那句「两条落点与后续一样」。
+    // foldBody 保留给下面的「这一侧确实没有额外后果」判断用（它与首行无关）。
     const flatBody = x => {
       if (!bodyCache.has(x)) {
         const html = String(routeLabel(x));
@@ -1086,6 +1115,7 @@ function renderChoice(el, state, p, actions) {
       }
       return bodyCache.get(x);
     };
+    // 首行相同的这一组（只用来决定要不要补「这一侧没有额外后果」那句）。
     const tiedIds = state.slice ? (() => {
       const count = new Map();
       for (const x of pending.options) {
@@ -1102,22 +1132,18 @@ function renderChoice(el, state, p, actions) {
     //   · 后果不同 ⇒ 折叠区标题自己就写着各自的后果（上面的 aheadById），这一支不再补话；
     //   · 后果确实相同（两条折叠区逐字一样，或都没有）⇒ 明说一样，不再编一句看不出差别的走法。
     // nextTurnWords / nextTurnStreetNames 留在 insight.js（各有判据），只是不再上屏。
-    const tieHint = id => {
-      if (!tiedIds.has(flatBody(id))) return '';
-      const mine = foldBody(id);
-      // 只在**首行相同的那一组**里比，不是跟所有选项比。
-      // 三岔口实测（grow/7 D14 @10,5）：向左与向上都是「街道」且都没有沿途后果，
-      // 但向右是「监狱（失去 2 回合）」—— 拿全部选项比就永远判成「不一样」，
-      // 而两条真的一样的路反而什么都不说。
-      const same = pending.options.filter(x => x !== id && flatBody(x) === flatBody(id));
-      const others = same.map(foldBody);
-      if (others.length && others.every(o => o === mine)) {
-        // 只说比较过的事实（回合同、后续 5 步），不替玩家下判断 ——
-        // 我们没算更远的路，写「随便走」就是把没核过的说成核过的。
-        return '<em>两条落点与后续一样</em>';
-      }
-      return '';
-    };
+    // #4438：上一版这句「两条落点与后续一样」是**假的**，所以整句删掉了。
+    //
+    // 它比的是 tier>=3 筛完的那一层；而「筛选后的两边都空」不等于「两条路一样」。
+    // 实测 327 个 direction 帧：111 帧第一行相同，其中 14 帧被明说「一样」，
+    // 而 14/14 的**完整 5 步 outlook** 都不同（例 grow/5 D1 @7,2：一条 5 步内能到
+    // 西巷可买 8,000，另一条到不了）。我还把整张地图所有边×剩余 1–4 步枚举了一遍：
+    // 真平局 **0** 个。所以没有一句「一样」是能站住的，让它留着是恒真断言。
+    //
+    // 现在的分工：首行相同但完整清单不同 ⇒ 各写自己的首条差异（折叠标题），
+    // 玩家点前就能分开；首行不同 ⇒ 本来就不需要补话。
+    // 真平局若将来出现，两条折叠区会逐字相同 —— 那本身就是诚实的「没差别」，
+    // 而不是额外编一句自证的话（判据见 test/direction-tie.test.js 的 outlookVerdict 红臂）。
     const festivalFork = pending.remainingSteps > 0 && activeFestivalZone(state.map);
     // #4355c：每条路线 = 一个可点的按钮（只含本回合落点）＋ 一个并列的折叠区（沿途）。
     // 按钮必须先算好，才能把 aheadById 里的内容挂到它旁边。
@@ -1135,7 +1161,7 @@ function renderChoice(el, state, p, actions) {
       const empty = ahead || !tiedIds?.has(flatBody(id))
         ? ''
         : `<p class="route-none">↳ 走${direction(id)}沿途没有要额外提醒的代价或风险</p>`;
-      return `<div class="route-option"><button class="route-choice" data-dir="${id}"><b>${direction(id)}${more}</b>${label}${tieHint(id)}</button>${ahead || empty}</div>`;
+      return `<div class="route-option"><button class="route-choice" data-dir="${id}"><b>${direction(id)}${more}</b>${label}</button>${ahead || empty}</div>`;
     };
     html = festivalFork ? box(`还剩 ${pending.remainingSteps} 步，往哪走？`, `<p class="hint">按当前路况，比较停下时要付的租金。</p>${pending.options.map(festivalRoute).join('')}`) : box(pending.remainingSteps>0?`还剩 ${pending.remainingSteps} 步，往哪走？`:'下回合朝哪走？', `<p class="hint">直接点地图上高亮的路面${state.slice?'，或选下面的路线。':''}</p>${state.slice?pending.options.map(routeBlock).join(''):''}`);
   } else if (pending.type === 'bank') {
