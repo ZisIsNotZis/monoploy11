@@ -1,0 +1,75 @@
+{
+ "note": "#4551 红绿两跑只留 source 块与 product 三行；完整 32 帧读数留在 .scratch/4551/（不入库）。两跑的 frames/route/taps/errors 逐字段相同。",
+ "green": {
+  "run": "green-360",
+  "route": {
+   "style": "take",
+   "seed": 8,
+   "human": "机会买家"
+  },
+  "width": 360,
+  "height": 640,
+  "taps": 68,
+  "frames": 32,
+  "errors": 0,
+  "product": {
+   "src/ui/render.js": "9abb62ac95410870",
+   "src/ui/slice.js": "61d1459b431de87e",
+   "styles.css": "ac49ff00d97dbd16"
+  },
+  "source": {
+   "head": "23e4c3a10d110a4bd76eb96e9b69dd87e4a5f33e",
+   "branch": "fix/4551-receipt-source",
+   "detached": false,
+   "dirty": false,
+   "dirty_count": 0,
+   "dirty_paths": [],
+   "product_tracked": {
+    "src/ui/render.js": true,
+    "src/ui/slice.js": true,
+    "styles.css": true
+   },
+   "root_relative_to_toplevel": ".",
+   "kind": "worktree-root",
+   "summary": "检出根 23e4c3a (fix/4551-receipt-source) 干净",
+   "pinned_by_head": true
+  }
+ },
+ "red": {
+  "run": "red-360",
+  "route": {
+   "style": "take",
+   "seed": 8,
+   "human": "机会买家"
+  },
+  "width": 360,
+  "height": 640,
+  "taps": 68,
+  "frames": 32,
+  "errors": 0,
+  "product": {
+   "src/ui/render.js": "9abb62ac95410870",
+   "src/ui/slice.js": "61d1459b431de87e",
+   "styles.css": "a8791b6c6218a992"
+  },
+  "source": {
+   "head": "23e4c3a10d110a4bd76eb96e9b69dd87e4a5f33e",
+   "branch": "fix/4551-receipt-source",
+   "detached": false,
+   "dirty": true,
+   "dirty_count": 1,
+   "dirty_paths": [
+    " M styles.css"
+   ],
+   "product_tracked": {
+    "src/ui/render.js": true,
+    "src/ui/slice.js": true,
+    "styles.css": true
+   },
+   "root_relative_to_toplevel": ".",
+   "kind": "worktree-root",
+   "summary": "检出根 23e4c3a (fix/4551-receipt-source) 脏：1 个未提交改动；这份字节不是该提交的字节",
+   "pinned_by_head": false
+  }
+ }
+}

@@ -253,5 +253,35 @@ node --test --test-concurrency=1 test/log-window-neighbour.test.js
 （对 390 的结论没有影响：那份回执报的是 `visibleLines` 的**文本**与序号，不靠像素；
 所以它写 `119./120.` 并不证明那两行在 14px 留白下没有被裁 —— 那是 360 那组实测与 `marker.mjs` 回答的问题。）
 
-**给下一片的建议**：`logwindow.mjs` 应当在 `root` 是「非干净检出」时把当时的 `git rev-parse HEAD`
-与 `git status --porcelain` 一并写进回执；否则再出现这种偏差，读者仍然只能看到「两个都对不上的哈希」。
+**#4551 已实施（这一片只改量具，四份 JSON 一个字节没动）**：`logwindow.mjs` 现在每次拍摄都写一个 `source` 块，
+挂在回执顶层。它回答的正是这一节花了整片才推出的事 ——「这份回执是哪个版本拍的」。
+
+| 字段 | 意思 |
+| --- | --- |
+| `kind` | `worktree-root` / `subdir-of-checkout` / `copy-inside-checkout` / `not-a-checkout` / `git-unavailable` |
+| `head` / `branch` | 拍摄时的提交与分支；**拷贝与子目录情形下它属于外层检出，不代表这份字节** |
+| `dirty` / `dirty_count` / `dirty_paths` | 未提交改动；`null` 表示无法判断，**不是**「干净」 |
+| `pinned_by_head` | 唯一能当布尔门用的字段：`true` 才表示 `product` 三行就是该提交的字节 |
+| `summary` | 一句话，给不想读字段的人 |
+
+同一棵树、同一条路线（68 次点击 / 32 帧 / 0 报错）的两跑，只差一个字节：
+
+| | `product['styles.css']` | `source.dirty` | `source.pinned_by_head` | `source.summary` |
+| --- | --- | --- | --- | --- |
+| 干净 | `ac49ff00d97dbd16` | `false` | **`true`** | 检出根 `23e4c3a` 干净 |
+| 脏（末尾多一行注释） | `0ef10c9f14530c4c` | `true` | **`false`** | 检出根 `23e4c3a` 脏：1 个未提交改动；这份字节不是该提交的字节 |
+
+两跑的 `frames` / `route` / `taps` / `errors` **逐字段相同**，差别只在 `source` 与 `product`。
+红臂是**真跑了一局**（浏览器走完 68 步），不是手写的 JSON。两跑的 `source` 块与 `product` 三行存档在
+[source-red-arm.json](source-red-arm.json)（完整 32 帧读数只在本机 `.scratch/4551/`，不入库）。
+守卫是 `test/receipt-source.test.js`（7 条）：把 `source.mjs` 里的 `dirty` 改成恒 `false`，两条红臂立刻真红。
+串行全套（`node --test --test-concurrency=1 'test/*.test.js'`）：`0417eca` 上 771 / 757 / **14**；
+本片末态上 778 / 764 / **14** —— 多出的 7 条全绿，14 个失败名与基线**逐字相同**。
+
+**拷贝目录单独验过，因为 `after-*` 的事故就是这种目录**：在 `.tmp/…` 放一份 `src/` + `styles.css`，
+从里面跑 `git rev-parse HEAD` 确实拿到**外层**提交（测试把这个假答案钉成断言），
+而 `treeSource()` 报 `copy-inside-checkout`、`pinned_by_head: false`。
+没写这条的话，`head` 字段反而会变成一个新的假答案。
+
+**这四份 JSON 仍然没有 `source` 块** —— 它们是本片之前拍的，本片按约定不重拍、不自造来源。
+`test/receipt-source.test.js` 咬住这一点；缺 `source` 一律读成 `absent`（不是「干净」）。
