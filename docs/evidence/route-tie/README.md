@@ -128,4 +128,27 @@ CHROME=<chrome-headless-shell> node support/tie-fork-replay.mjs <out> 360x640 gr
 
 ## 发布回执
 
-（见下）
+**本片所在提交**：`175f7cf4c7a7ec5561851be9b54614fb1458cbbd`（父 `89b09e8`）。
+
+```
+$ git ls-remote origin refs/heads/master
+89b09e828e6648f1b1d75a7f446b7ba750e4934e\trefs/heads/master
+$ git push origin HEAD:refs/heads/master
+   89b09e8..175f7cf  HEAD -> master
+$ git ls-remote origin refs/heads/master
+175f7cf4c7a7ec5561851be9b54614fb1458cbbd\trefs/heads/master
+```
+
+推前核了远端（`89b09e8`，与本工作树的父提交一致），是快进，没有 force。
+记的是**提交对象**而不是 master 当时的头：后续只改文档的回执提交会把分支再往前推。
+要确认本页描述的是哪一版代码，`git show 175f7cf:src/ui/render.js` 取出的就是那一版。
+
+全量（同一次运行）：753 项 / 739 通过 / 14 失败；失败的 14 个名字与改前逐条相同，
+没有一条与本片相关。**不能用全量数字给本片背书**，判据是上面几条用例与三张实拍。
+
+### 缓存串也一起推了一格
+
+`index.html` 的 `styles.css`/`main.js` 与 `src/main.js` 里 `render.js` 的 `?v=`
+从 `159` 推到 `160`。不改这一格的话，回头再进来的玩家会拿到缓存里的旧样式与旧
+`render.js`，这片的改动对他们不存在。
+
