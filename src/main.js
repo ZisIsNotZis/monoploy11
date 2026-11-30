@@ -334,6 +334,9 @@ const actions = {
     // 这里把本局实际用的那张盘写进 URL；第一屏读它并把单选框拨到那边（见下面的 qs 分支），
     // 所以玩家既看得出沿用哪张，也能在开之前主动换掉。
     url.searchParams.set('cross', state.config?.sliceContestedStreets ? '1' : '0');
+    // #4355b：回到第一屏后要把开局键拉到眼下。不自动开局（三种起手强度差很大，
+    // 必须由玩家自己选），只用一个一次性标记让第一屏做「滚到开局键 + 聚焦 + 换字」。
+    url.searchParams.set('next', '1');
     const operate = mode === 'operate' ? parseOperateParam('1') : mode === 'standard' ? 0 : operateRate(state);
     if (operate > 0) url.searchParams.set('operate', String(operate));
     else url.searchParams.delete('operate');
@@ -632,6 +635,8 @@ function startSlice() {
   try {
     const u = new URL(location.href);
     u.searchParams.set('slice', '1');
+    // #4355b：一次性标记只属于「刚打完一局、回到第一屏」那一帧；真开了局就清掉。
+    u.searchParams.delete('next');
     u.searchParams.set('cross', contested ? '1' : '0');
     if (business > 0) u.searchParams.set('business', String(business));
     else u.searchParams.delete('business');
@@ -706,4 +711,25 @@ if (qs.get('slice')) {
   }
   operateBox?.addEventListener?.('change', syncOpeningNote);
   syncOpeningNote();
+  // #4355b：刚打完一局、从「沿用本局规则」回来的这一帧。
+  // 真人（360×640）实测：开局键在 y=737、视口 640，以为点完就能接着下，
+  // 实际要自己再找一次按钮还要往下滚一屏。窄屏盲玩者也报了同一处。
+  // 这里只把按钮拉到眼下，不自动开局 —— 三种起手强度差很大，必须由玩家自己选。
+  // 首页 DOM 不动：它被拦截测试逐字节钉住了；所以换字发生在脚本里。
+  if (qs.get('next') === '1') {
+    const cta = $('#startSlice');
+    const note = $('#sliceStyleNote');
+    if (cta) {
+      cta.textContent = '带上这手牌，开下一局';
+      cta.scrollIntoView?.({ block: 'center' });
+      cta.focus?.();
+    }
+    if (note) {
+      const styleId = document.querySelector('[name="sliceStyle"]:checked')?.value;
+      const style = SLICE_STYLES.find(s => s.id === styleId);
+      const layout = readOpening() === 'contested' ? '争街' : '整条街';
+      note.hidden = false;
+      note.textContent = `已沿用上一局的${style ? style.name : '起手'}与${layout}布局，种子已换一个；直接开就是新的一盘。`;
+    }
+  }
 } else if (qs.get('start')) startGame();
