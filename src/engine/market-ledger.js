@@ -25,6 +25,7 @@
 import { assetsOf, rentFor, buyPrice } from './economy.js';
 import { RENT_POOL } from './payback.js';
 import { streetBusinessStatus } from './flow.js';
+import { rentAfterStreetCard } from './insight.js';
 
 export const MARKET_PLOT = 'market';
 export const MARKET_SOURCE = '同规则 72 局（grow/take/cross × seed 1–24）';
@@ -313,9 +314,37 @@ export function holdLeversFacts(state, viewer) {
     try { pr.closed = 0; reopened = rentFor(state, MARKET_PLOT); }
     finally { pr.closed = savedClosed; }
   }
-  return { level: lv, max, rent, topRent, inflatedRent: rent * 2,
-    closed, reopened, reopenedInflated: reopened * 2,
+  // #4423：这里原来是 `rent * 2` / `reopened * 2`，而面板的街级行是 `rentAfterStreetCard`
+  // （照引擎改一次计时器再读同一个 rentFor）。两张纸各算一次，于是在「这条街已在旺季」的局里分叉：
+  // 面板写「你 19,200→19,200」（再打只重置计时），复盘写「每次 19,200 变 38,400」——
+  // 后者是不可能发生的第二次翻倍（rentFor 只有 ×2 一档，不叠乘）。
+  // 现在两边读同一个函数：已在旺季就是不变；停业中先撤掉 closed 再问旺季。
+  const street = pr.street ?? state.map?.plots?.find(x => x.id === MARKET_PLOT)?.street;
+  return { level: lv, max, rent, topRent,
+    inflatedRent: seasonRentAfterCard(state, street, rent),
+    closed, reopened,
+    reopenedInflated: seasonRentAfterCard(state, street, reopened, { reopen: closed > 0 }),
     buildCostToTop: lv < max ? bigBuildCost(state) : null };
+}
+
+// 这条街打一张旺季之后是多少 —— 唯一的实现，面板的街级行与复盘那句都从这里取。
+// reopen=true 时先撤掉 closed 再问（停业中 rentFor 直接返回 0，旺季盖不过它）。
+function seasonRentAfterCard(state, street, fallback, { reopen = false } = {}) {
+  if (!street) return fallback;
+  const plots = state.map.plots.filter(x => x.street === street);
+  const saved = plots.map(x => ({ id: x.id, pr: state.properties[x.id],
+    closed: state.properties[x.id]?.closed, inflate: state.properties[x.id]?.inflate }));
+  try {
+    if (reopen) for (const s of saved) if (s.pr) s.pr.closed = 0;
+    const post = rentAfterStreetCard(state, street, 'inflate');
+    return post?.get(MARKET_PLOT) ?? fallback;
+  } finally {
+    for (const s of saved) {
+      if (!s.pr) continue;
+      if (s.closed === undefined) delete s.pr.closed; else s.pr.closed = s.closed;
+      if (s.inflate === undefined) delete s.pr.inflate; else s.pr.inflate = s.inflate;
+    }
+  }
 }
 
 // 书屋加盖的真实价钱：flow.js 的 buildPlot 与加盖询问都写 `pr.big ? 30_000 : buildCost(...)`。

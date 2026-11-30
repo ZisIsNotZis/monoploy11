@@ -1,0 +1,88 @@
+{
+ "root": "/mnt/d/vibe/monoploy11/.tmp/4423-recap",
+ "width": 360,
+ "height": 640,
+ "entry": "/index.html?slice=1&style=take&seed=8",
+ "taps": 68,
+ "gapFrames": 1,
+ "errors": [],
+ "panelAtLast": {
+  "panel": [
+   438,
+   454
+  ],
+  "line": [
+   439,
+   478
+  ],
+  "lineHeight": 38,
+  "paragraphHeight": 16,
+  "scrollTop": 31,
+  "scrollable": true,
+  "inside": false,
+  "inViewport": true
+ },
+ "panel": {
+  "shown": "6,400",
+  "value": "6400",
+  "line": "你的资产 103,000 · 当前第 1 名已收租 36,000 · 已付租 0 · 少收 6,400",
+  "at": {
+   "panel": [
+    438,
+    454
+   ],
+   "line": [
+    470,
+    509
+   ],
+   "lineHeight": 38,
+   "paragraphHeight": 16,
+   "scrollTop": 0,
+   "scrollable": true,
+   "inside": false,
+   "inViewport": true
+  }
+ },
+ "panelAfterScroll": {
+  "panel": [
+   434,
+   450
+  ],
+  "line": [
+   435,
+   474
+  ],
+  "lineHeight": 38,
+  "paragraphHeight": 16,
+  "scrollTop": 31,
+  "scrollable": true,
+  "inside": false,
+  "inViewport": true
+ },
+ "panelAtDay13": {
+  "panel": [
+   434,
+   450
+  ],
+  "line": [
+   435,
+   474
+  ],
+  "lineHeight": 38,
+  "paragraphHeight": 16,
+  "scrollTop": 31,
+  "scrollable": true,
+  "inside": false,
+  "inViewport": true
+ },
+ "settlement": {
+  "headline": "这局拿到了街心书屋。下局拿到后，先看有多少人停靠，再决定要不要加盖。",
+  "gap": "6400",
+  "paragraphs": [
+   "收租少收过：应收 19,200 · 实到 12,800 · 差 6,400：穿街高手只剩 12,800，付完即破产",
+   "穿街高手的全部身家只有 12,800，这已是能拿到的上限；付完他破产出局，剩下的 6,400 追不回来。",
+   "下一局这一笔追不回来：报价不随对方余额缩水，付完破产也不补收。你能改的是让它被踩到更多次，改不了踩上来那个人口袋里的钱。"
+  ],
+  "advice": "复盘建议：街心书屋已经 3 级到顶，再投钱也涨不上去：本局对手踩到它 5 次、替你收了 45,600。你自己停在它旁边 3 次，那几次一分钱也没有（自己的店不收自己的租）。这条街结束时的旺季已经算进 19,200：再打一张不会加倍，只把计时重设成 3 天。"
+ }
+}

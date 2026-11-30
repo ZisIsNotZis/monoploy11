@@ -114,6 +114,7 @@ SERVABLE_MODULES = (
     '/src/engine/map-runtime.js',
     '/src/engine/market-ledger.js',
     '/src/engine/payback.js',
+    '/src/engine/rent-gap.js',
     '/src/engine/rng.js',
     '/src/engine/slice-ai.js',
     '/src/ui/icons.js',

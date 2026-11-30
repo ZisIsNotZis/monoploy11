@@ -9,7 +9,7 @@ import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
-import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, pickTargetRows, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=156';
+import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, pickTargetRows, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=161';
 import { buyLedgerFacts, buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';

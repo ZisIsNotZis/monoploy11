@@ -5,6 +5,8 @@ import { supplyWorth } from '../engine/insight.js';
 import { startSession, streetBusinessStatus } from '../engine/flow.js';
 import { OPERATE_PER_LEVEL, operateCostLine, operateOffer, operateRate } from '../engine/operate.js';
 import { MARKET_LEDGER, MARKET_PLOT as LEDGER_MARKET_PLOT, holdLeversFacts, bigBuildCost } from '../engine/market-ledger.js';
+// #4423：应收 / 实到 / 差多少 / 为什么 —— 面板与结算读同一份折行结果。
+import { rentGapRows, rentGapSummary, rentGapSentence, rentGapCause, rentGapAdvice } from '../engine/rent-gap.js';
 export const money = n => Math.round(n).toLocaleString();
 export const signed = n => `${n>=0?'+':''}${money(n)}`;
 export function sliceCardDescription(id) {return SLICE_CARDS[id]?.desc??'';}
@@ -457,7 +459,7 @@ export function renderSliceInsight(el,state,p) {
   const operateCostLineHtml=operateCost?`<p class="hint" data-operate-cost>${cashNow}${operateCost}</p>`:'';
   el.innerHTML=`<div class="turn-heading" data-custody-heading="${custody ? '1' : '0'}">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span></div>
     ${last?.operatingReceipt ? `<p class="hint" data-operate-account>上回合：${operatingAccount(last, true)}</p>` : ''}${operateCostLineHtml}
-    <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
+    <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}${panelGap(state, human)}</p>
     ${businessLine(state,human)}
     ${state.day<4?'<p class="hint" data-book-lever>街心书屋第 4 天开售：带 26,000 停在它旁边。当天补给选「接盘」拿定步，普通骰也能走到。</p>':bookHint}
     ${!state.over&&!state.custody&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
@@ -1307,6 +1309,32 @@ function rentEarnedOn(state, human, name) {
   return { sum, hits };
 }
 
+// #4423：收租被砍了多少、为什么 —— 面板与结算用同一句话（rent-gap.js 唯一实现）。
+// 没有差额时返回空串：绝大多数局不该多一行。
+// 一行只装得下第一笔；还有更多时用汇总句，不刷屏。
+export function rentGapLine(state, human, { compact = false } = {}) {
+  if (!human) return '';
+  const sum = rentGapSummary(state, human.name);
+  if (!sum.hits) return '';
+  const first = sum.rows[0];
+  const more = sum.hits > 1
+    ? `（另有 ${sum.hits - 1} 笔，合计差 ${money(sum.gap)}）`
+    : '';
+  const text = `${rentGapSentence(first)}${more}`;
+  if (compact) return `<span data-rent-gap="${sum.gap}">${text}</span>`;
+  // 三句，对应玩家真正要问的三件事；金额与原因都来自上面那一行事实。
+  return `<div class="hint" data-rent-gap="${sum.gap}"><p>收租少收过：${text}</p>`
+    + `<p>${rentGapCause(first)}</p><p>${rentGapAdvice(first)}</p></div>`;
+}
+
+// 面板那行已经很满：只多一个短句。差额与结算页那句出自同一个 rentGapSummary，
+// 所以两边不可能各报一个数（#4423 要的就是这个等式）。
+function panelGap(state, human) {
+  const sum = rentGapSummary(state, human?.name);
+  if (!sum.hits) return '';
+  return ` · 少收 <b data-rent-gap="${sum.gap}">${money(sum.gap)}</b>`;
+}
+
 // 我自己停在某间店旁边几次。引擎里这一步只问「要不要加盖」，从不收租 ——
 // 所以这个数正好是「我走了那条路却什么都没拿到」的次数（#3338）。
 function ownStopsOn(state, human, name) {
@@ -1450,9 +1478,16 @@ export function nextGameLine(state) {
       const closed = levers?.closed ?? 0;
       const base = closed > 0 ? (levers?.reopened ?? 0) : (levers?.rent ?? 0);
       const inflated = closed > 0 ? (levers?.reopenedInflated ?? 0) : (levers?.inflatedRent ?? 0);
+      // #4423：这一支原来无条件写「每次 A 变 B」，而 B 由 market-ledger 自己 ×2 得出，
+      // 于是「这条街已在旺季」的局里复盘写 19,200 变 38,400，面板的街级行却写 19,200→19,200
+      // （再打只重置计时；rentFor 只有 ×2 一档，不叠乘）。两张纸各算一次就分叉。
+      // 现在 B 与面板同源（holdLeversFacts → seasonRentAfterCard → rentAfterStreetCard）。
+      // 相等时说「不变」，并说清变的是什么（计时），不编一个不存在的第二次翻倍。
       const season = closed > 0
         ? `这条街结束时还在停业（${closed} 天），停业期间旺季也没用 —— 停业先结束，旺季才把 ${money(base)} 变 ${money(inflated)}。`
-        : `你手里还能改的是旺季卡：打在这条街上，每次 ${money(base)} 变 ${money(inflated)}，持续 3 天。`;
+        : base === inflated
+          ? `这条街结束时的旺季已经算进 ${money(base)}：再打一张不会加倍，只把计时重设成 3 天。`
+          : `你手里还能改的是旺季卡：打在这条街上，每次 ${money(base)} 变 ${money(inflated)}，持续 3 天。`;
       return `${name}已经 ${lv} 级到顶，再投钱也涨不上去：${where}。${minePart}${season}`;
     }
     if (owner) {
@@ -1691,6 +1726,7 @@ export function sliceResults(state) {
     ${gapTurningLine(state)}
     <p class="hint">资产 = 现金 + 存款 + 地产当前标价。收购会转移店铺，也会把收购款交给原主人；翻修每层增加估值，小店 4,000 / 书屋 8,000。</p>
     <p>你收租 ${money(human.sliceStats.rentEarned)}，付租 ${money(human.sliceStats.rentPaid)}，用了 ${human.sliceStats.cardsPlayed} 张卡，完成 ${human.sliceStats.takeovers} 次接盘。</p>
+    ${rentGapLine(state, human)}
     ${stepPaybackSection(state)}
     <details><summary>回看你改变局面的回合</summary>${state.slice.history.filter(h=>h.playerId===human.id&&(h.operatingReceipt||h.cardsPlayed||h.money!==0)).map(recapTurn).join('')}</details>`;
 }

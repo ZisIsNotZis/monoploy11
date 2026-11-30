@@ -1,0 +1,47 @@
+{
+ "root": "/mnt/d/vibe/monoploy11/.tmp/4423-base",
+ "width": 360,
+ "height": 640,
+ "entry": "/index.html?slice=1&style=take&seed=8",
+ "taps": 68,
+ "gapFrames": 0,
+ "errors": [],
+ "panelAtLast": {
+  "panel": [
+   438,
+   454
+  ],
+  "line": [
+   470,
+   509
+  ],
+  "lineHeight": 38,
+  "paragraphHeight": 16,
+  "scrollTop": 0,
+  "scrollable": true,
+  "inside": false,
+  "inViewport": true
+ },
+ "panelAtDay13": {
+  "panel": [
+   438,
+   454
+  ],
+  "line": [
+   470,
+   509
+  ],
+  "lineHeight": 38,
+  "paragraphHeight": 16,
+  "scrollTop": 0,
+  "scrollable": true,
+  "inside": false,
+  "inViewport": true
+ },
+ "settlement": {
+  "headline": "这局拿到了街心书屋。下局拿到后，先看有多少人停靠，再决定要不要加盖。",
+  "gap": null,
+  "paragraphs": [],
+  "advice": "复盘建议：街心书屋已经 3 级到顶，再投钱也涨不上去：本局对手踩到它 5 次、替你收了 45,600。你自己停在它旁边 3 次，那几次一分钱也没有（自己的店不收自己的租）。你手里还能改的是旺季卡：打在这条街上，每次 19,200 变 38,400，持续 3 天。"
+ }
+}
