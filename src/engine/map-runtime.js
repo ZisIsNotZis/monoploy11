@@ -9,7 +9,7 @@ export function createMapRuntime(map) {
     season: 0,
     beat: 0,
     phase: 0,
-    zone: null,
+    zone: map.mechanic?.id === 'festival' ? map.zones?.[0]?.id ?? null : null,
     stormed: false,
     day: 1,                  // #4071：最近一次 tickMap 的日期，isEdgeClosed 用它判排他结束日
     lastEvent: null,
@@ -50,13 +50,17 @@ function expireEdges(state) {
   for (const [k, until] of rt.closed) if (until <= state.day) rt.closed.delete(k);
 }
 
+export function activeFestivalZone(map) {
+  return map.mechanic?.id === 'festival' ? map.zones?.find(z => z.id === map.runtime?.zone) : undefined;
+}
+
 export function mapRentMultiplier(state, pr) {
   const m = state.map.mechanic;
   if (!m || !pr) return 1;
   if (m.id === 'night') return state.day % 2 ? m.rentDay : m.rentNight;
   if (m.id === 'festival') {
     const plot = state.map.plots.find(x => x.id === pr.id);
-    const zone = state.map.zones?.find(z => z.id === state.map.runtime?.zone);
+    const zone = activeFestivalZone(state.map);
     if (!plot || !zone) return 1;
     const x = plot.cells[0].x, y = plot.cells[0].y;
     return x >= zone.x && x < zone.x + zone.w && y >= zone.y && y < zone.y + zone.h ? m.rentBonus : 1;

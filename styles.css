@@ -657,7 +657,11 @@ button { font: inherit; }
 @keyframes newsIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .news-banner { animation: none; } }
 
-.zone { position: absolute; z-index: 0; pointer-events: none; border-radius: 14px; }
+.zone { position: absolute; z-index: 0; pointer-events: none; border-radius: 14px; background: var(--zone-color); }
+.festival-zone { background: #d7aa382b; border: 2px dashed #e0bd65; }
+.festival-pill { color: #f6d98d; }
+.festival-rent-mark { position: absolute; top: 1px; right: 1px; padding: 1px 4px; border-radius: 3px; background: #f5cf70; color: #252010; font-size: 13px; line-height: 1.2; }
+.festival-route + .festival-route { margin-top: 6px; }
 
 .setup-help { max-width: 620px; margin: 18px auto 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: rgba(20,24,30,.72); color: var(--muted); font-size: 13px; line-height: 1.6; }
 .setup-help b { display: block; color: var(--gold); margin-bottom: 3px; }
@@ -679,6 +683,13 @@ button { font: inherit; }
   #log { flex: 1; min-height: 50px; font-size: 12px; }
   #hand { min-height: 100px; }
   #hand.choice { max-height: 34vh; }
+  .festival-board-fit { flex: 0 0 auto; }
+  #desk.festival-fork > #board { height: 42vh; min-height: 245px; }
+  #desk.festival-fork #side { height: 58vh; min-height: 320px; }
+  #desk.festival-fork #side > #log { display: none; }
+  #desk.festival-fork #side #hand.choice { flex: 1; max-height: none; }
+  #desk.festival-fork #choice > .hint { display: none; }
+  #choice .festival-route { min-height: 44px; margin-inline: 0; }
   /* #776：窄屏下补给屏是「暂停式」决策点，日志与资产在那儿秒里不是要读的东西。
      实测背景（真 Edge 390×844、真入口、同帧注入+测量）：
        现状 #hand 可视 70px、第一个选项 top 874（视口 844）⇒ 一个都看不见；

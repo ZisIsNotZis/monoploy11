@@ -44,6 +44,29 @@ export function rentFor(state, ref) {
   return Math.round(base * chain * big * inflate * state.priceIndex * mapRentMultiplier(state, { ...pr, id: cellId }));
 }
 
+// Settlement rolls a commercial face once; previews pass the two bounds without touching RNG.
+export function rentDue(state, payer, id, commercialFace = 1) {
+  const pr = state.properties[id];
+  const owner = state.players.find(p => p.id === pr?.ownerId);
+  const festival = state.map.mechanic?.id === 'festival';
+  if (!owner || owner.team === payer.team || (festival && pr.closed > 0) || pr.bigType === 'park' ||
+      ['财神', '恶魔', '土地公'].includes(payer.god)) return 0;
+  let rent = rentFor(state, id);
+  if (pr.bigType === 'commercial') {
+    // Keep the legacy commercial formula outside this map. It bypasses the
+    // generic rentFor calculation, including its closure check.
+    const bonus = festival ? mapRentMultiplier(state, { id }) : 1;
+    rent = Math.round(3_000 * pr.level * state.priceIndex * commercialFace * bonus);
+  }
+  if (pr.bigType === 'hotel') rent *= 2;
+  const realestate = payer.properties.map(x => state.properties[x]).find(x => x?.bigType === 'realestate');
+  if (realestate) rent = Math.round(rent * Math.max(0.5, 1 - 0.1 * realestate.level));
+  if (payer.talents.includes('rent_taken_down')) rent = Math.round(rent * 0.8);
+  if (owner.talents.includes('rent_dealt_up')) rent = Math.round(rent * 1.2);
+  if (payer.god === '穷神') rent *= 2;
+  return Math.round(rent * bossRentMultiplier(state, owner));
+}
+
 // #3342 结论：这里曾实现过一条「停在自己店旁 = 营业/巡视」的新收入规则，**已删除**。
 // 它没通过自己的判据：任何能摊平 10,000 加盖的比例，都同时把营业抬到收租的数倍，
 // 于是「对手走过来」这个唯一的紧张感消失；按层计还会把街角店主抬到 80% 胜率。

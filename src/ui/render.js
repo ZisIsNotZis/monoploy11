@@ -2,6 +2,8 @@ import { TUNING } from '../data/tuning.js';
 import { CHARACTER_BY_ID } from '../data/characters.js';
 import { CARD_DEFS, current, PASSIVE } from '../engine/game.js?v=150';
 import { assetsOf, buyPrice, acquisitionPrice, rentFor, shopPrice } from '../engine/economy.js';
+import { activeFestivalZone, mapRentMultiplier } from '../engine/map-runtime.js';
+import { festivalRouteQuote } from '../engine/festival-preview.js';
 import { isPlatformActive } from '../engine/board-v2.js';
 import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
@@ -95,16 +97,19 @@ export function render(root, state, actions, opts = {}) {
   const centerPr = center ? state.properties[center.id] : null;
   const centerOwner = centerPr?.ownerId ? state.players.find(q => q.id === centerPr.ownerId) : null;
   const remainingSteps = state.slice && state.pending?.type === 'direction' ? state.pending.remainingSteps : 0;
+  const festival = activeFestivalZone(state.map);
   const stepCue = remainingSteps > 0 ? `<span class="map-hint-steps">还剩 ${remainingSteps} 步</span>` : '';
   root.system.innerHTML = `<span class="pill">第 ${state.day} 天</span>
     <span class="pill">物价 ${state.priceIndex.toFixed(2)}</span>
     ${center ? `<span class="pill center-pill" title="${centerOwner ? centerOwner.name : '无主'}｜Lv.${centerPr?.level ?? 0}｜${state.map.nodes.filter(n => n.adjacentPlots?.includes(center.id)).length} 个入口｜${(centerPr?.price ?? 0).toLocaleString()}">中心 ${centerOwner?.name ?? '无主'} Lv.${centerPr?.level ?? 0}</span>` : ''}
+    ${festival ? `<span class="pill festival-pill">狂欢区：${festival.name} · 租金 ×2</span>` : ''}
     <span class="grow"></span>
     ${state.slice?`<span class="pill">${state.pending?.type === 'direction' ? `<span class="map-hint-default">街角生意 · 每回合两张卡</span>${stepCue}<span class="map-hint-cue">直接点地图上高亮的路面</span>` : '街角生意 · 每回合两张卡'}</span>`:`<button data-stock="1" ${state.phase === 'action' && !state.pending ? '' : 'disabled'}>股票</button>`}`;
   const stockButton=root.system.querySelector('[data-stock]'); if(stockButton) stockButton.onclick = () => actions.openStock();
 
   renderPlayers(root.players, state, p);
   renderSliceInsight(root.insight,state,p);
+  root.board.closest?.('#desk')?.classList.toggle('festival-fork', Boolean(festival && state.pending?.type === 'direction' && state.pending.remainingSteps > 0));
   renderBoard(root.board, state, p, actions);
   renderLog(root.log, state);
   const choosing = !!state.pending || !!state.mapPick || state.phase === 'over';
@@ -178,6 +183,8 @@ function cellTitle(n, pr, owner, state) {
   return s;
 }
 
+const shownFestivalFork = new WeakMap();
+
 function renderBoard(el, state, currentP, actions) {
   const map = state.map;
   const S = map.cell ?? 48;
@@ -193,6 +200,7 @@ function renderBoard(el, state, currentP, actions) {
   const tgt = dir ? nodes[dir] : null;
   const angle = cur && tgt ? Math.atan2(tgt.y - cur.y, tgt.x - cur.x) * 180 / Math.PI : null;
 
+  const festival = activeFestivalZone(map);
   const plots = (map.plots ?? []).map(plot => {
     const pr = state.properties[plot.id];
     const owner = pr?.ownerId ? state.players.find(q => q.id === pr.ownerId) : null;
@@ -206,7 +214,8 @@ function renderBoard(el, state, currentP, actions) {
     const h = (Math.max(...ys) - Math.min(...ys) + 1) * S;
     const frontage = state.map.nodes.filter(n => n.adjacentPlots?.includes(plot.id)).length;
     const status = owner ? `${owner.name} Lv.${pr.level}` : (pr?.level > 0 ? `无主已建 Lv.${pr.level}` : '无主空地');
-    const title = `${name}${pr?.bigType ? `（${BIG_NAME[pr.bigType]}）` : ''}｜${status}｜标价 ${buyPrice(state, plot.id).toLocaleString()}${frontage ? `｜${frontage} 个入口` : ''}`;
+    const festivalRent = festival && owner && mapRentMultiplier(state, { id: plot.id }) > 1 && rentFor(state, plot.id) > 0;
+    const title = `${name}${pr?.bigType ? `（${BIG_NAME[pr.bigType]}）` : ''}｜${status}｜标价 ${buyPrice(state, plot.id).toLocaleString()}${frontage ? `｜${frontage} 个入口` : ''}${festivalRent ? '｜狂欢区租金 ×2' : ''}`;
     const pickPlot = state.mapPick?.plot && !state.mapPick.quoteId;
     const filter = state.mapPick?.filter;
     const filterPlayer = state.players.find(q => q.id === state.mapPick?.playerId);
@@ -231,11 +240,11 @@ function renderBoard(el, state, currentP, actions) {
     const level = plot.big ? '' : (pr?.level > 0 ? `<span class="lvp">${'•'.repeat(Math.min(5, pr.level))}</span>` : '');
     return `<div class="prop ${plot.big ? 'bigprop' : ''} ${plot.name === '中央大酒店' ? 'grand' : ''} ${pr && !owner ? 'unowned' : ''} ${pickClass} ${pr ? (pr.level > 0 ? 'built' : 'empty-ground') : ''}" data-plot="${plot.id}"${state.mapPick?.quoteId === plot.id ? ' data-takeover-selected' : ''}${pickPlot && pickAllowed ? ` data-pick-plot="${plot.id}"` : ''} title="${title}"
       style="left:${x + 1}px;top:${y + 1}px;width:${w - 2}px;height:${h - 2}px;border-color:${owner?.color ?? '#3a404b'};background:${owner ? owner.color + '22' : '#181c22'}">
-      <div class="picon">${glyphSvg}</div>${level}${marks}${state.slice?`<span class="plot-caption">${name}<br>${owner?.name??'无主'}<br><b>${captionValue}</b></span>`:''}
+      <div class="picon">${glyphSvg}</div>${level}${marks}${festivalRent ? '<b class="festival-rent-mark" aria-label="狂欢区租金翻倍">×2</b>' : ''}${state.slice?`<span class="plot-caption">${name}<br>${owner?.name??'无主'}<br><b>${captionValue}</b></span>`:''}
     </div>`;
   }).join('');
 
-  const zones = (map.zones ?? []).map(z => `<div class="zone" style="left:${z.x * S}px;top:${z.y * S}px;width:${z.w * S}px;height:${z.h * S}px;background:${z.color}"></div>`).join('');
+  const zones = (map.zones ?? []).filter(z => !festival || z === festival).map(z => `<div class="zone${z === festival ? ' festival-zone' : ''}" style="left:${z.x * S}px;top:${z.y * S}px;width:${z.w * S}px;height:${z.h * S}px;--zone-color:${z.color}"></div>`).join('');
 
   const roads = map.nodes.map(n => {
     const here = state.players.filter(q => q.alive && q.position === n.id);
@@ -271,13 +280,22 @@ function renderBoard(el, state, currentP, actions) {
   }).join('');
 
   const availW = Number(el.clientWidth) || W, availH = Number(el.clientHeight) || H;
-  const minScale = typeof window !== 'undefined' && window.innerWidth <= 760 ? 0.55 : 0.3;
+  const narrow = typeof window !== 'undefined' && window.innerWidth <= 760;
+  const minScale = narrow ? 0.55 : 0.3;
   const scale = Math.max(minScale, Math.min(3.2, (availW - 24) / W, (availH - 24) / H));
   el.style.display = 'flex';
-  el.style.alignItems = 'center';
-  el.style.justifyContent = 'center';
-  el.innerHTML = `<div class="grid-fit" style="width:${Math.round(W * scale)}px;height:${Math.round(H * scale)}px">` +
+  el.style.alignItems = festival && narrow ? 'safe center' : 'center';
+  el.style.justifyContent = festival && narrow ? 'flex-start' : 'center';
+  el.innerHTML = `<div class="grid-fit${festival && narrow ? ' festival-board-fit' : ''}" style="width:${Math.round(W * scale)}px;height:${Math.round(H * scale)}px">` +
     `<div class="grid-board" style="width:${W}px;height:${H}px;transform:scale(${scale});transform-origin:0 0">${zones}${plots}${roads}</div></div>`;
+  if (festival && cur && narrow) {
+    const fork = state.pending?.type === 'direction' && state.pending.remainingSteps > 0 ? state.pending : null;
+    if (fork && shownFestivalFork.get(el) !== fork) {
+      el.scrollLeft = (cur.x + S / 2) * scale - availW / 2;
+      el.scrollTop = (cur.y + S / 2) * scale - availH / 2;
+    }
+    shownFestivalFork.set(el, fork);
+  }
   el.querySelectorAll('[data-dir-cell]').forEach(c => c.onclick = () => actions.direction(c.dataset.dirCell));
   el.querySelectorAll('[data-pick-cell]').forEach(c => c.onclick = () => actions.pickCell(c.dataset.pickCell));
   el.querySelectorAll('[data-pick-plot]').forEach(c => c.onclick = () => actions.pickPlot(c.dataset.pickPlot));
@@ -898,6 +916,14 @@ function renderChoice(el, state, p, actions) {
       .map(t => `<button class="offer" data-big="${t}"><b>${BIG_NAME[t]}</b><span>${t === 'commercial' ? '转盘租金' : t === 'hotel' ? '强制住店' : t === 'bookstore' ? '离店得卡' : t === 'energy' ? '对手买卡更贵' : t === 'realestate' ? '己方租金减免' : '研发进阶卡'}</span></button>`).join('')}</div>`);
   } else if (pending.type === 'direction') {
     const direction=id=>{const from=state.map.nodes.find(n=>n.id===p.position),to=state.map.nodes.find(n=>n.id===id);return to.x>from.x?'向右':to.x<from.x?'向左':to.y>from.y?'向下':'向上';};
+    const festivalRoute = id => {
+      const quote = festivalRouteQuote(state, p, id, pending.remainingSteps);
+      const detail = !quote ? '暂不能确定落点租金' : !quote.charges.length ? '停下不用付地产租金' : quote.charges.map(row => {
+        const amount = row.max === row.min ? money(row.min) : `${money(row.min)}–${money(row.max)}`;
+        return `${row.name}：付 ${amount}${row.bonus ? ' · 狂欢区 ×2' : ''}${row.hotel ? ' · 另停留 2 回合' : ''}`;
+      }).join('；');
+      return `<button class="route-choice festival-route" data-dir="${id}"><b>${direction(id)}</b><span>${detail}</span></button>`;
+    };
     const routeLabel = id => {
       const preview = routePreview(state, p, p.position, id, pending.remainingSteps ?? 0);
       // 措辞只说「再往前可达」，不说「本回合还会走到」：最后一步时这只是后续布局。
@@ -978,14 +1004,14 @@ function renderChoice(el, state, p, actions) {
       }
       return bodyCache.get(x);
     };
-    const tiedIds = (() => {
+    const tiedIds = state.slice ? (() => {
       const count = new Map();
       for (const x of pending.options) {
         const k = flatBody(x);
         count.set(k, (count.get(k) ?? 0) + 1);
       }
       return new Set([...count].filter(([, n]) => n > 1).map(([k]) => k));
-    })();
+    })() : null;
     const tieHint = id => {
       if (!tiedIds.has(flatBody(id))) return '';
       // 两层几何事实，都是现算、都可核：
@@ -998,7 +1024,8 @@ function renderChoice(el, state, p, actions) {
       if (streets) bits.push(`挨着 ${streets}`);
       return bits.length ? `<em>${bits.join(' · ')}</em>` : '';   // 都算不出就不编（C1）
     };
-    html = box(pending.remainingSteps>0?`还剩 ${pending.remainingSteps} 步，往哪走？`:'下回合朝哪走？', `<p class="hint">直接点地图上高亮的路面${state.slice?'，或选下面的路线。':''}</p>${state.slice?pending.options.map((id, index)=>`<button class="route-choice" data-dir="${id}"><b>${direction(id)}${index===0 && pending.options.length===2 ? '<small class="route-inline-more">共 2 个方向 · 可逐项查看</small>' : ''}</b>${routeLabel(id)}${tieHint(id)}</button>`).join(''):''}`);
+    const festivalFork = pending.remainingSteps > 0 && activeFestivalZone(state.map);
+    html = festivalFork ? box(`还剩 ${pending.remainingSteps} 步，往哪走？`, `<p class="hint">按当前路况，比较停下时要付的租金。</p>${pending.options.map(festivalRoute).join('')}`) : box(pending.remainingSteps>0?`还剩 ${pending.remainingSteps} 步，往哪走？`:'下回合朝哪走？', `<p class="hint">直接点地图上高亮的路面${state.slice?'，或选下面的路线。':''}</p>${state.slice?pending.options.map((id, index)=>`<button class="route-choice" data-dir="${id}"><b>${direction(id)}${index===0 && pending.options.length===2 ? '<small class="route-inline-more">共 2 个方向 · 可逐项查看</small>' : ''}</b>${routeLabel(id)}${tieHint(id)}</button>`).join(''):''}`);
   } else if (pending.type === 'bank') {
     const cash = p?.cash ?? 0;
     const total = cash + (p?.deposit ?? 0);

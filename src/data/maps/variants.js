@@ -91,13 +91,13 @@ export const ANGEL = variant(GRAND_HOTEL, {
 
 export const FESTIVAL = variant(GRAND_HOTEL, {
   id: 'festival', name: '狂欢节',
-  intro: '每天轮换一个加成区，站在区里的地产租金翻倍。',
+  intro: '每天轮换狂欢区；区内正在收租的地产租金翻倍，只有停在相邻路面才结算。',
   initial: baseInitial,
   zones: [
-    { id: 'nw', x: 3, y: 3, w: 8, h: 6, color: 'rgba(120, 92, 48, .10)' },
-    { id: 'ne', x: 16, y: 3, w: 7, h: 6, color: 'rgba(70, 100, 128, .10)' },
-    { id: 'sw', x: 3, y: 11, w: 8, h: 6, color: 'rgba(72, 112, 82, .10)' },
-    { id: 'se', x: 16, y: 11, w: 7, h: 6, color: 'rgba(110, 78, 120, .10)' },
+    { id: 'nw', name: '西北区', x: 3, y: 3, w: 8, h: 6, color: 'rgba(120, 92, 48, .10)' },
+    { id: 'ne', name: '东北区', x: 16, y: 3, w: 7, h: 6, color: 'rgba(70, 100, 128, .10)' },
+    { id: 'sw', name: '西南区', x: 3, y: 11, w: 8, h: 6, color: 'rgba(72, 112, 82, .10)' },
+    { id: 'se', name: '东南区', x: 16, y: 11, w: 7, h: 6, color: 'rgba(110, 78, 120, .10)' },
   ],
   mechanic: { id: 'festival', rotateEvery: 1, rentBonus: 2 },
 });
