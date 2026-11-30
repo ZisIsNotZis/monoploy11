@@ -720,7 +720,13 @@ export async function groundPhase(state, p, ui) {
           log(state, `${p.name} 的衰神让 ${labelForPlot(state, id)} 无法加盖`);
         } else {
           const cost = pr.big ? 30_000 * state.priceIndex : buildCost(pr.level+(state.slice?1:0)) * state.priceIndex;
-          if (await ui.ask({ type: 'build', player: p, plot, cost })) {
+          // 街角生意：付不起的加盖本来就没有可选项（`buildPlot` 第一句就会 return）。
+          // 实测两位新玩家抢下书屋后只剩 1k–8k，之后每次停在自家店旁仍被同一个
+          // 「费用 · 现金不足 / 放弃」抽屉打断；日志照写这句，玩家不损失任何后果。
+          // 完整模式保留原询问形状；刚好够时不改，仍能花光现金加盖。
+          if (state.slice && p.cash < cost) {
+            log(state, `${p.name} 停在 ${plot.name} 旁：加盖需 ${cost}，现金不足，未加盖`);
+          } else if (await ui.ask({ type: 'build', player: p, plot, cost })) {
             buildPlot(state, p, id);
             ui.render?.(state);
             if (ui.say) await ui.say(p, 'build');
