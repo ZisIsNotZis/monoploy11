@@ -12,6 +12,7 @@ import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { openTouchBrowser } from '../touch-browser.mjs';
 import { awaitSlicePrompt, selectorFor } from '../touch-selectors.mjs';
+import { treeSource } from './source.mjs';
 
 const [rootArg, routeArg, outArg, wArg, hArg] = process.argv.slice(2);
 assert.ok(rootArg && routeArg && outArg, 'pass <root> <route.json> <out.json> [width] [height]');
@@ -73,6 +74,8 @@ const frame = (label) => {
   };
 };
 
+// #4551：拍摄前先记录「这是哪棵树」。故意在起浏览器**之前**读：那一刻的状态才是拍下这些字节的状态。
+const source = treeSource(root);
 const b = await openTouchBrowser({ root, width, height });
 const receipt = { root, width, height, route: { style: route.style, seed: route.seed, human: route.humanName },
   entry: '', taps: 0, frames: [], errors: [] };
@@ -111,10 +114,14 @@ try {
 }
 const stamp = p => { try { return createHash('sha256').update(readFileSync(resolve(root, p))).digest('hex').slice(0, 16); } catch { return null; } };
 receipt.product = { 'src/ui/render.js': stamp('src/ui/render.js'), 'src/ui/slice.js': stamp('src/ui/slice.js'), 'styles.css': stamp('styles.css') };
+// #4551：`kind` 与 `dirty` 是给人一秒看懂的；`head`/`branch`/`dirty_paths` 是给想细看的人核的。
+// `pinned_by_head` 是唯一能当布尔门用的字段：false 就等于「这份回执不是某个提交的字节」。
+receipt.source = source;
 writeFileSync(out, JSON.stringify(receipt, null, 1) + '\n');
 const gap = receipt.frames.filter(f => f.heading?.includes('少收'));
 console.log(JSON.stringify({
   root, width, height, taps: receipt.taps, errors: receipt.errors.length, gapFrames: gap.length,
+  source: { kind: source.kind, head: source.head, dirty: source.dirty, pinned_by_head: source.pinned_by_head },
   frames: gap.map(f => ({ label: f.label, day: f.day, display: f.display, client: f.clientHeight,
     scroll: f.scrollTop, atBottomPx: f.atBottomPx, rendered: f.rendered,
     visible: [f.visibleFirst, f.visibleLast], count: f.visibleCount,
