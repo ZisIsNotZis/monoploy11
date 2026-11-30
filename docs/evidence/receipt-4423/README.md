@@ -227,19 +227,28 @@ supervisor 用我自己的矩阵复算后指出，「两条落点与后续一样
 ## 八、推送回执
 
 ```
-$ git ls-remote origin master        # 推前，两次一致
+# 第一次推（#4423 本体）
+$ git ls-remote origin master        # 两次一致
 66f40536aee2cc4e3240db30e38a6e80108cbb17	refs/heads/master
-
 $ git push origin HEAD:refs/heads/master
    66f4053..a1e9307  HEAD -> master
 
-$ git ls-remote origin master        # 推后
-a1e930726b21d7d2309dba6dd96fec8e50dc2ec9	refs/heads/master
+# supervisor 签收后按它的两条返工，再推一次
+$ git ls-remote origin master        # 两次一致
+59f66fc9307b24ee22dad31690463a46d32b8904	refs/heads/master
+$ git push origin HEAD:refs/heads/master
+   59f66fc..9530644  HEAD -> master
+$ git ls-remote origin master        # 推后，两次一致
+9530644e7b432be3993146df42eb7143c134d09c	refs/heads/master
+9530644e7b432be3993146df42eb7143c134d09c	refs/heads/master
 ```
 
-- 代码提交：**`a1e9307`**（`66f4053` 的直接子提交，fast-forward，未 force）。
-- 引用提交对象而不是分支头：本页所有说法对应 `a1e9307`；`master` 会继续移动。
-- 本页的证据与脚本也在同一个提交里，所以从 `a1e9307` 就够重放；`support/` 里两个脚本与 `test/` 两个用例是复跑的全部输入。
+- 引用提交对象而不是分支头（`master` 会继续移动）：
+  - **`a1e9307`** —— #4423 本体（同源差额 + 旺季同源）；
+  - **`bad7c9e`** —— 「少收 N」上到标题行 + 窄屏借高度（supervisor 抓的 360 缺口）；
+  - **`2fc645f`** —— #4438 平局句删除 + 首条差异改比完整 5 步；
+  - **`9530644`** —— 本页加上推送回执与前后岔路文本（文档提交，不含产品字节）。
+- 两次推都是 fast-forward（`merge-base --is-ancestor` 先验过），未 force。
 
 ## 九、没做 / 不能说的
 
