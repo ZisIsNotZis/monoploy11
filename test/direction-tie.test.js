@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSliceConfig } from '../src/data/slice.js';
+import { createSliceConfig, SLICE_STYLES } from '../src/data/slice.js';
 import { startSession, runGame } from '../src/engine/flow.js';
 import { aiAnswer } from '../src/engine/ai.js';
 import { render } from '../src/ui/render.js';
@@ -10,9 +10,27 @@ import { nextTurnWords, nextTurnStreetNames, routePreview } from '../src/engine/
 
 // #719 D1：玩家在岔口点之前，两个方向不能显示同一句话。
 //
-// 真实读数（345 个 direction 帧，grow/take/build × seed 5/7/11）：
-//   改前：15 帧有两选项正文逐字相同（发生率 4.3%）
-//   改后：0 帧
+// 真实读数（本文件两个用例现算，不抄别的页面）：
+//   矩阵 = `SLICE_STYLES` 的三个 id（grow / take / cross）× seed 5/7/11。
+//
+//   **#4457 更正**：这里原写的第三个起手是 `build`。`build` 不是起手 id（它是加盖动作的
+//   提示类型）；`createSliceConfig` 对未知 style 回退到 `SLICE_STYLES[0]`，于是那张矩阵
+//   实际是 grow 跑两遍、cross 一次没跑（333 帧里有 112 帧是 grow 的重复）。证据页上的
+//   「327 帧」是按真矩阵量的、「14 帧」是按那张错矩阵量的 —— 两个数不同源，根因就是这个。
+//   现在矩阵由 `SLICE_STYLES` 派生，并且有一条用例从 `createSliceConfig` 回读实际生效的
+//   起手 id 来断言「三个起手真的都跑到了」。
+//
+//   按真矩阵重算：
+//     direction 帧                       327（grow 112 / take 109 / cross 106）
+//     首行（按钮正文）逐字相同的帧       111
+//     改前 59f66fc 明说「两条一样」的帧  12（grow 5 / take 4 / cross 3）
+//       这 12 帧的完整 5 步清单两两都不同 ⇒ 那句话 12/12 都是假的
+//     改后 a7785fb 明说「两条一样」的帧  0
+//     全图分叉 × 入边 × 剩余 1–4 步      360 帧里真平局 0
+//
+// 旧文件头的「345 帧 / 改前 15 帧」与上面任何一组都对不上：它是 #4420 换判据（从「按钮正文
+// 相同」改成「收起时屏上读不到的差异」）之前量的，原样不可复现 —— 已删。引用旧数请连同
+// 提交与当时的判据一起引，别引这个文件。
 // 典型（改前）grow/seed=5 第1天 从 7,2 出发 剩余 1 步：
 //   向左 → 6,2「街心书屋：第 4 天开售」
 //   向下 → 7,3「街心书屋：第 4 天开售」
@@ -49,7 +67,7 @@ const dirWord = (state, from, to) => {
 // 跑真局，在每个 direction 帧上取「玩家实际看到的每个选项文本」与方向词。
 async function eachDirectionFrame(cb) {
   let frames = 0;
-  for (const style of ['grow', 'take', 'build']) {
+  for (const style of SLICE_STYLES.map(s => s.id)) {
     for (const seed of [5, 7, 11]) {
       const s = startSession(createSliceConfig({ seed, style }));
       await runGame(s, {
@@ -108,20 +126,50 @@ async function eachDirectionFrame(cb) {
   return frames;
 }
 
+// #4457：矩阵真的覆盖了三个起手吗？
+// 上一版矩阵写着 `build`（不是起手 id），被静默回退成 grow ⇒ 三个起手实际只量了两个，
+// 而所有断言照旧全绿。这条从 createSliceConfig 回读实际生效的 style，不读输入字符串。
+test('#4457 矩阵里的每个起手 id 都真的生效（未知起手会静默回退成第一个）', () => {
+  const ids = SLICE_STYLES.map(s => s.id);
+  assert.ok(ids.length >= 3, `起手少于 3 个，矩阵覆盖不了：${ids}`);
+  for (const style of ids) {
+    const cfg = createSliceConfig({ seed: 5, style });
+    assert.equal(cfg.participants[0].style, style,
+      `起手「${style}」被回退成了「${cfg.participants[0].style}」——矩阵会悄悄少量一个起手`);
+  }
+  // 负控：同一段代码喂一个不存在的起手，必须能看到回退（否则这条判据测不到东西）。
+  const bogus = createSliceConfig({ seed: 5, style: 'build' });
+  assert.notEqual(bogus.participants[0].style, 'build', '未知起手被原样接受，这条判据测不到回退');
+});
+
 test('#719 D1：327 个真实岔路帧里，玩家点之前总能分出两条路（首行或折叠标题各写差异）', async () => {
   // #4438 把这一条重写了。旧版有两个毛病，都是 supervisor 用同一矩阵跑出来的：
   //   ① 它守的「明说一样」那句话本身是假的（见下面 declared 为空的下界断言）；
   //   ② 那句断言的量具把 route-none 的方向词算进 fold，两侧恒不等 ⇒ declared 恒空 ⇒
-  //      断言恒真（14/14 帧都进不了它）。那正是 #3264 抓过的空断言。
+  //      断言恒真（那批帧一帧都进不了它）。那正是 #3264 抓过的空断言。
   //
   // 现在只钉屏上真的能读到的东西，并**同时**钉住它的依据：
   //   · 收起状态（按钮正文 + 折叠标题）必须能分开两条路 —— 静默 0 帧；
   //   · 每个折叠标题抬的那条后果，必须真的在这条路的完整 5 步清单里（不许指向不存在的条目）；
-  //   · 「两条落点与后续一样」这句话不许再出现在任何一帧（它 14/14 都是假的，且真平局 0 个）。
+  //   · 「两条落点与后续一样」这句话不许再出现在任何一帧（改前它出现 12 次、12 次都假；真平局 0 个）。
   const silent = [];
   const saysSame = [];
+  const leadOffList = [];
+  const framesByStyle = {};
   let tieFrames = 0, distinguished = 0;
-  const frames = await eachDirectionFrame(({ style, seed, day, from, remaining, opts }) => {
+  const frames = await eachDirectionFrame(({ style, seed, day, from, remaining, opts, full }) => {
+    framesByStyle[style] = (framesByStyle[style] ?? 0) + 1;
+    // #4457：注释一直说「折叠标题抬的那条必须在这条路的完整清单里」，但回调从没拿到 full。
+    // 这里补上，并按落点 id 配对（options 与 DOM 顺序不一定同，按 id 才不会错配）。
+    // full[i] 是 routePreview 的原始条目（{entry, depth, tier}），summary 是格式化后的串；
+    // 两边必须按同一口径格式化再比，否则量具自己造出 687 条「假不在清单里」。
+    const shapeOf = it => `${it.depth} 步后 ${it.entry}`;
+    const fullByTo = new Map(opts.map((o, i) => [o.to, (full[i] ?? []).map(shapeOf)]));
+    for (const o of opts) {
+      if (!o.summary) continue;
+      const list = fullByTo.get(o.to) ?? [];
+      leadOffList.push({ style, seed, day, from, to: o.to, summary: o.summary, list });
+    }
     for (const o of opts) {
       if (/两条落点与后续一样/.test(o.raw)) saysSame.push({ style, seed, day, from, dir: o.dir });
     }
@@ -146,6 +194,19 @@ test('#719 D1：327 个真实岔路帧里，玩家点之前总能分出两条路
   // 现在要求**首行相同的帧真的存在**（这是这一刀唯一的工作对象），并且它们的折叠标题
   // 必须逐帧都不一样 —— 否则“静默 0 帧”只是因为没有这种帧而已。
   assert.ok(tieFrames >= 1, '一个首行相同的帧都没有 —— 这条判据测不到东西');
+  // #4457：矩阵是否真的覆盖了三个起手，只能由「每个起手都产出了帧」来证。
+  // 上一版矩阵写 `build`，它被静默回退成 grow ⇒ cross 一帧都没有，而所有断言照旧全绿。
+  const ids = SLICE_STYLES.map(s => s.id);
+  assert.deepEqual(Object.keys(framesByStyle).sort(), [...ids].sort(),
+    `矩阵没有真的覆盖所有起手：只量到 ${JSON.stringify(framesByStyle)}（应有 ${JSON.stringify(ids)}）`);
+  for (const id of ids) assert.ok(framesByStyle[id] >= 1, `起手 ${id} 一帧都没量到`);
+  // #4457：折叠标题抬的那一条必须真在**这条路**的完整 5 步清单里（不许指向不存在的条目）。
+  // 这条以前只写在注释里，D1 从没量过；量到的量级见下面 checked 的下界。
+  const leadChecked = leadOffList.length;
+  assert.ok(leadChecked >= 300, `折叠标题样本太少（${leadChecked}），这条判据测不到东西`);
+  const offList = leadOffList.filter(t => !t.list.includes(t.summary));
+  assert.deepEqual(offList.map(t => `${t.style}/${t.seed} D${t.day} @${t.from} → ${t.to}: 「${t.summary}」不在 ${JSON.stringify(t.list)}`),
+    [], '折叠标题指向了那条路里不存在的条目');
   assert.ok(distinguished >= tieFrames * 0.9,
     `首行相同的帧里有 ${tieFrames - distinguished} 帧的折叠标题仍一样（只差 ${distinguished}/${tieFrames}）`);
 });
@@ -177,7 +238,7 @@ test('#4438 红臂：把「首条差异」换回「最近一条」，覆盖率�
 
 test('#719 C2：首行相同时，两条路的折叠标题必须各自写一条真后果（且不再编「一样」）', () => {
   // #4438：旧版这里是「后果相同的平局帧两条都该明说一样」。那句话被删了，因为它比的是
-  // 筛过的代价层：实测 14/14 帧的完整清单都不同，真平局 0 个。
+  // 筛过的代价层：实测改前那 12 帧的完整清单两两都不同，真平局 0 个。
   // 现在这一条改钉两件事：
   //   ① 首行相同的帧，收起时两条折叠标题必须**不一样**（玩家点前就能分开）；
   //   ② 每条标题抬的那一条，必须真的在那条路的完整 5 步清单里（不许指向不存在的条目）。
