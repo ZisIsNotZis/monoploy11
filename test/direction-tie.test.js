@@ -63,6 +63,15 @@ async function eachDirectionFrame(cb) {
             s.phase = 'move';
             render(r, s, new Proxy({}, { get: () => () => {} }));
             s.pending = null;
+            const html = String(r.choice.innerHTML ?? '');
+            // 每个 .route-option 块里，折叠区标题 + 「这条没有额外代价」的说明都算屏上可读内容。
+            const foldFor = id => {
+              const block = html.split('class="route-option"')
+                .find(x => x.includes(`data-dir="${id}"`)) ?? '';
+              const summary = /<summary>([\s\S]*?)<\/summary>/.exec(block)?.[1] ?? '';
+              const none = /class="route-none">([\s\S]*?)<\/p>/.exec(block)?.[1] ?? '';
+              return (summary + none).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            };
             const opts = r.choice.querySelectorAll('.route-choice').map(b => ({
               to: b.attrs['data-dir'],
               dir: dirWord(s, from, b.attrs['data-dir']),
@@ -75,6 +84,9 @@ async function eachDirectionFrame(cb) {
               body: b.text.replace(/^(向右|向左|向上|向下)\s*/, '')
                 .replace(/共 2 个方向 · 可逐项查看\s*/, '').trim(),
               raw: b.text,
+              // #4420：收起时玩家**读得到**的第一块差异现在在折叠区标题里。
+              // 只比按钮正文会把「标题已经写出各自后果」的帧退回到 D1 红（量具落后于界面）。
+              fold: foldFor(b.attrs['data-dir']),
             }));
             cb({ style, seed, day: s.day, from, remaining: prompt.remainingSteps, opts });
           }
@@ -86,22 +98,50 @@ async function eachDirectionFrame(cb) {
   return frames;
 }
 
-test('#719 D1：345 个真实岔路帧里，没有两个选项正文逐字相同', async () => {
-  const tied = [];
+test('#719 D1：345 个真实岔路帧里，玩家点之前总能分出两条路（要么写差异，要么明说一样）', async () => {
+  const silent = [];      // 收起时屏上读不出任何差别，也没被告知两条一样 —— 旧缺陷
+  const declared = [];    // 明说「两条落点与后续一样」的帧（合法，但要核它是真的）
+  // #4420：判据从「按钮正文不同」改成「收起时屏上能读到的不同」。
+  // 折叠区标题现在写着各自的首条后果，它没点开就在屏上 —— 不算区分才是量具落后。
+  // 阈值没动：帧数仍然 >= 300；「静默」仍然要求 0 帧。
+  // 多出一条：明说一样时必须**真一样**（后果逐字相同），否则就是把差异说成了相同。
   const frames = await eachDirectionFrame(({ style, seed, day, from, remaining, opts }) => {
     const seen = new Map();
+    // 明说「两条落点与后续一样」也是**屏上可读**的答案（它告诉玩家这条分叉不必再挑）。
+    // 这句话在按钮里，所以要从 raw 里认，不能只看 body/fold。
+    // 两侧都这么说的才算「已声明」；只有一侧说、另一侧不说，那反而是矛盾的。
+    const says = o => /两条落点与后续一样/.test(o.raw);
     for (const o of opts) {
-      if (seen.has(o.body)) tied.push({ style, seed, day, from, remaining, a: seen.get(o.body), b: o });
-      else seen.set(o.body, o);
+      const key = `${o.body} ‖ ${o.fold}`;
+      if (seen.has(key)) {
+        const prev = seen.get(key);
+        if (says(prev) && says(o)) continue;   // 已声明的平局：合法，下面另核它是真的
+        silent.push({ style, seed, day, from, remaining, a: prev, b: o });
+      } else seen.set(key, o);
+    }
+    for (let i = 0; i < opts.length; i++) {
+      for (let j = i + 1; j < opts.length; j++) {
+        const [a, b] = [opts[i], opts[j]];
+        if (a.body !== b.body || a.fold !== b.fold) continue;
+        if (!/两条落点与后续一样/.test(a.raw) || !/两条落点与后续一样/.test(b.raw)) continue;
+        declared.push({ style, seed, day, from, remaining, a, b });
+      }
     }
   });
   assert.ok(frames >= 300, `帧数异常：${frames}`);
-  assert.deepEqual(tied.map(t => `${t.style}/${t.seed} D${t.day} @${t.from}: ${t.a.dir} vs ${t.b.dir} 「${t.a.body}」`), [],
-    '这些帧里玩家点之前分不出两条路');
+  assert.deepEqual(silent.map(t => `${t.style}/${t.seed} D${t.day} @${t.from}: ${t.a.dir} vs ${t.b.dir} 「${t.a.body}」`), [],
+    '这些帧里玩家点之前分不出两条路，也没被告知两条一样');
+  // 明说一样的那些：两侧可见内容必须真逐字相同（否则是把差异说成了相同）。
+  for (const d of declared) {
+    assert.equal(d.a.fold, d.b.fold,
+      `${d.style}/${d.seed} D${d.day} @${d.from}: 明说一样，但后续不同：「${d.a.fold}」vs「${d.b.fold}」`);
+  }
 });
 
 test('#719 C2：只在真重文时补，不重文的帧文本逐字不变', () => {
-  const HINT = /下回合能往|挨着/;
+  // #4420：平局帧现在不再补「下回合能往 / 挨着」（那是走法，不是后果），
+  // 而是：后果不同时由折叠区标题自己写；后果相同时明说「两条落点与后续一样」。
+  const HINT = /两条落点与后续一样/;
   const frame = (style, seed, pos, lastNode, options, remainingSteps) => {
     const s = startSession(createSliceConfig({ seed, style }));
     const p = s.players.find(x => x.controller === 'human');
@@ -119,9 +159,11 @@ test('#719 C2：只在真重文时补，不重文的帧文本逐字不变', () =
   // 这里刻意**保留** tieHint 之外什么都不留，所以 ① 比较的是玩家真正读到的正文。
   const body = t => t.replace(/^(向右|向左|向上|向下)\s*/, '')
     .replace(/共 2 个方向 · 可逐项查看\s*/, '')
-    .replace(/\s*(下回合能往|挨着).*$/, '').trim();
+    .replace(/\s*两条落点与后续一样.*$/, '').trim();
   assert.equal(body(tied[0]), body(tied[1]), `这个用例本该重文：${JSON.stringify(tied)}`);
-  assert.equal(tied.filter(t => HINT.test(t)).length, 2, `重文帧两条都该补几何事实：${JSON.stringify(tied)}`);
+  // #4420：这一帧（grow/5 D1 @7,2 那条链）两条后果确实一样 —— 所以现在应当明说一样，
+  // 而不是各给一句「往左还是往右」。
+  assert.equal(tied.filter(t => HINT.test(t)).length, 2, `后果相同的平局帧两条都该明说一样：${JSON.stringify(tied)}`);
 
   // ② 不重文的帧：同一对方向但剩余步数不同 ⇒ outlook 不同 ⇒ 不该加提示
   const free = frame('grow', 5, '7,2', '7,1', ['6,2', '7,3'], 3);

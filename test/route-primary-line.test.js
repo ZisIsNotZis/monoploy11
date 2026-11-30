@@ -44,13 +44,16 @@ test('第一行就是本回合真会停下的那一格与当场后果', () => {
     }
   }
 });
-test('「再往前」排在落点之后、折在 <details> 里，且仍然带金额（不能因为折叠就丢信息）', () => {
+test('「再往前」排在落点之后、折在 <details> 里，且标题自己就写着后果（不能因为折叠就丢信息）', () => {
   const { s, p, options } = fork(3);
   const r = root();
   s.pending = { type: 'direction', player: p, options, remainingSteps: 3 };
   render(r, s, {});
   const html = r.choice.innerHTML;
-  assert.match(html, /<details class="route-ahead"><summary>再往前能碰到什么<\/summary>/);
+  // #4420：标题曾经是固定一句「再往前能碰到什么」，平局帧上两条逐字相同 ——
+  // 也就是说收起时屏上没有任何一处能分出两条路。现在标题必须带**这条路径的首条后果**。
+  // 只要求形状（↳ + N 步后 + 金额/状态），不钉具体街道：同一分叉点在不同种子上不同。
+  assert.match(html, /<details class="route-ahead"><summary>↳ \d+ 步后 [^<]*（[^）]*）<\/summary>/);
   const b = buttons(html)[0];
   const spanAt = b.indexOf('<span>');
   // #4355c：折叠区是按钮的兄弟节点（<details> 不能嵌在 <button> 里），
@@ -64,19 +67,29 @@ test('「再往前」排在落点之后、折在 <details> 里，且仍然带金
     `「再往前」丢了金额/状态：${shown}`);
   // 默认收起：第一行之外的部分不在 <span> 里（窄屏不用滚动就能读到本回合后果）
   const firstLine = /<span>([\s\S]*?)<\/span>/.exec(b)?.[1] ?? '';
-  assert.ok(!/再往前/.test(firstLine), `第一行里还夹着沿途信息：${firstLine}`);
+  assert.ok(!/再往前|↳/.test(firstLine), `第一行里还夹着沿途信息：${firstLine}`);
 });
-test('两条路的第一行不得逐字相同（相同就退回旧缺陷）', () => {
+test('第一行相同时，收起状态下仍能分出两条路（不靠走法提示）', () => {
+  // #4420：这一条原来是「相同就必须出现『下回合能往 / 挨着』」。那是错的标准 ——
+  // 那句话说的是**走法**，不是后果，盲读者正是把它当成了唯一的区别。
+  // 现在的标准：收起时屏上要么写着各自的后果，要么明说两条一样。
+  // 只有「两个方向词」算区别是不合格的。
   for (const remaining of [1, 2, 3, 4, 5, 6]) {
     const { s, p, options } = fork(remaining);
     const r = root();
     s.pending = { type: 'direction', player: p, options, remainingSteps: remaining };
     render(r, s, {});
-    const btns = buttons(r.choice.innerHTML).map(b => /<span>([\s\S]*?)<\/span>/.exec(b)?.[1]);
+    const html = r.choice.innerHTML;
+    const btns = buttons(html).map(b => /<span>([\s\S]*?)<\/span>/.exec(b)?.[1]);
     if (btns[0] !== btns[1]) continue;
-    // 真重文帧允许相同；但这时必须已经有「下回合能往 / 挨着」这类区分句
-    assert.match(r.choice.innerHTML, /下回合能往|挨着/,
-      `remaining=${remaining} 第一行相同，却没有任何区分两条路的信息`);
+    const folds = [...html.matchAll(/<details class="route-ahead"><summary>([\s\S]*?)<\/summary>/g)].map(m => m[1]);
+    const saysSame = /两条落点与后续一样/.test(html);
+    // 收起状态下必须能读到一个后果，或者被告知两条一样
+    const distinguishes = folds.length > 0 || saysSame;
+    assert.ok(distinguishes, `remaining=${remaining} 第一行相同，收起时却没有任何后果可读：${html}`);
+    // 而且不允许再用走法当区分句（这是本片要拆掉的那句话）
+    assert.doesNotMatch(html, /下回合能往/,
+      `remaining=${remaining} 还在拿走法当两条路的区别`);
   }
 });
 

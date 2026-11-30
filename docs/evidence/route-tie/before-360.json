@@ -1,0 +1,208 @@
+{
+  "entry": "/index.html?slice=1&style=grow&seed=1&cross=1",
+  "seed": 1,
+  "style": "grow",
+  "opening": "contested",
+  "viewport": {
+    "width": 360,
+    "height": 640
+  },
+  "recordedChoices": 7,
+  "taps": [
+    {
+      "index": 0,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 582.984375,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000"
+    },
+    {
+      "index": 1,
+      "type": "target",
+      "answer": "3,1",
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "晨光街小店 街角店主 升完 2,000→4,000",
+      "selector": "#choice button[data-pick-plot=\"3,1\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "晨光街小店 街角店主 升完 2,000→4,000"
+    },
+    {
+      "index": 2,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 582.984375,
+      "text": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来"
+    },
+    {
+      "index": 3,
+      "type": "diceValue",
+      "answer": 1,
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "1 步晨光街茶铺：可买 8,000；买下后，原有店单次租金 4,000 → 5,600",
+      "selector": "#choice button[data-dice-choice=\"1\"]",
+      "x": 182,
+      "y": 476.171875,
+      "text": "1 步晨光街茶铺：可买 8,000；买下后，原有店单次租金 4,000 → 5,600"
+    },
+    {
+      "index": 4,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "出发 · 固定 1 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 204.7265625,
+      "y": 511.8359375,
+      "text": "出发 · 固定 1 步"
+    },
+    {
+      "index": 5,
+      "type": "buy",
+      "answer": true,
+      "day": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "买下",
+      "selector": "#choice button[data-act=\"buy\"]",
+      "x": 93,
+      "y": 608,
+      "text": "买下"
+    },
+    {
+      "index": 6,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "day": 2,
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 511.8359375,
+      "text": "掷骰 · 1–6 步"
+    }
+  ],
+  "fork": {
+    "heading": "还剩 1 步，往哪走？",
+    "options": [
+      {
+        "dir": "5,2",
+        "line": "向右共 2 个方向 · 可逐项查看街心书屋：第 4 天开售下回合能往 左/右 · 挨着 书屋",
+        "summary": "再往前能碰到什么",
+        "foldedOpen": false,
+        "detail": "3 步后 晚风街（机会买家 · 租 2,000）；4 步后 晚风街（穿街高手 · 租 4,000）",
+        "box": {
+          "top": 478,
+          "bottom": 566,
+          "height": 88
+        }
+      },
+      {
+        "dir": "4,3",
+        "line": "向下街心书屋：第 4 天开售下回合能往 上/下 · 挨着 书屋",
+        "summary": "",
+        "foldedOpen": null,
+        "detail": "",
+        "box": {
+          "top": 566,
+          "bottom": 632,
+          "height": 66
+        }
+      }
+    ],
+    "panel": {
+      "top": 425,
+      "bottom": 640,
+      "scrollHeight": 215,
+      "clientHeight": 215
+    },
+    "viewport": {
+      "width": 360,
+      "height": 640
+    }
+  },
+  "errors": [],
+  "setup": {
+    "seed": "1",
+    "style": "grow",
+    "opening": "contested"
+  },
+  "forkOpened": {
+    "heading": "还剩 1 步，往哪走？",
+    "options": [
+      {
+        "dir": "5,2",
+        "line": "向右共 2 个方向 · 可逐项查看街心书屋：第 4 天开售下回合能往 左/右 · 挨着 书屋",
+        "summary": "再往前能碰到什么",
+        "foldedOpen": true,
+        "detail": "3 步后 晚风街（机会买家 · 租 2,000）；4 步后 晚风街（穿街高手 · 租 4,000）",
+        "box": {
+          "top": 433,
+          "bottom": 566,
+          "height": 133
+        }
+      },
+      {
+        "dir": "4,3",
+        "line": "向下街心书屋：第 4 天开售下回合能往 上/下 · 挨着 书屋",
+        "summary": "",
+        "foldedOpen": null,
+        "detail": "",
+        "box": {
+          "top": 566,
+          "bottom": 632,
+          "height": 66
+        }
+      }
+    ],
+    "panel": {
+      "top": 381,
+      "bottom": 640,
+      "scrollHeight": 259,
+      "clientHeight": 259
+    },
+    "viewport": {
+      "width": 360,
+      "height": 640
+    }
+  },
+  "ok": true
+}

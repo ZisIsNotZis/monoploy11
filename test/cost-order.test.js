@@ -84,14 +84,18 @@ async function collect(style, seed) {
         // 也是一条真实上屏的代价，不把它算进去会把大部分帧误判成「代价被藏」。
         const blocks = [...html.matchAll(/<div class="route-option">([\s\S]*?)<\/div>/g)].map(m => m[1]);
         const primaries = blocks.map(b => strip(/<span>([\s\S]*?)<\/span>/.exec(b)?.[1] ?? ''));
-        const btns = [...html.matchAll(/<button class="route-choice"[^>]*>([\s\S]*?)<\/button>\s*(?:<details class="route-ahead">([\s\S]*?)<\/details>)?/g)].map(m => strip(
+        const btnMatch = [...html.matchAll(/<button class="route-choice"[^>]*>([\s\S]*?)<\/button>\s*(?:<details class="route-ahead">([\s\S]*?)<\/details>)?/g)];
+        // #4420：折叠区那一段要**单独**留着（下面要从它的 <summary>/<em> 里抽条目），
+        // 所以先存原始 HTML，不要和按钮正文一起 strip 掉标签。
+        const folds = btnMatch.map(m => m[2] ?? '');
+        const btns = btnMatch.map(m => strip(
           // #719 D1：重文帧会在正文后追一句「下回合能往 X · 挨着 Y」。
           // 它属于“区分两条路”的补充信息，不是 outlook 条目；不剥掉会被当成
           // 最后一个代价条目的尾巴，把“代价是否可见”的数算错（实测误报 2 格）。
           // 只改解析，不改判据阈值。
           // #4355c：只能从**按钮那段**里剥；折叠区现在排在它后面，
           // 对整块做剥会连带吃掉整段沿途信息（实测覆盖率假跌到 88.9%）。
-          String(m[1]).replace(/\s*下回合能往[\s\S]*$/, '') + (m[2] ?? '')));
+          String(m[1]).replace(/\s*(下回合能往|两条落点与后续一样)[\s\S]*$/, '') + (m[2] ?? '')));
         for (let k = 0; k < btns.length; k++) {
           // #710 新格式：「再往前：3 步后 A、B；5 步后 C」。
           // 判据语义不变：抽出所有条目，检查代价是否全在、是否排第一。
@@ -101,9 +105,16 @@ async function collect(style, seed) {
           // 它自己就写着「付租 N」；它没被折叠，所以同样算「显示里」。
           // 不把第一行算进去会把 83% 的帧误判成「代价被藏」（实测）。
           const primary = primaries[k] ?? '';
-          const emM = /再往前能碰到什么([\s\S]*)$/.exec(btns[k]);
+          // #4420：折叠区标题现在写的是「↳ 3 步后 晚风街（…租 2,000）」这类**首条后果**，
+          // 不再是固定提示语。原标题里的那一条本来就在 <em> 里重复出现，所以下面仍按
+          // 「N 步后 …」格式从整块（按钮 + 折叠区）里抽条目，判据与阈值一字未改。
+          // 只多剥掉行首的「↳ 」（它属于标题装饰，不是条目内容）。
+          // 标题与 <em> 里是同一条目（标题抬上来第一条，正文全都有），
+          // 所以只从 <em> 抽，避免同一条被算两次。
+          const foldHtml = folds[k] ?? '';
+          const emM = /<em>([\s\S]*?)<\/em>/.exec(foldHtml);
           const shown = emM
-            ? emM[1].split('；').map(g => g.replace(/\s*…还有\s*\d+\s*组\s*$/, '').replace(/^\s*\d+\s*步后\s*/, ''))
+            ? emM[1].split('；').map(g => g.replace(/\s*…还有\s*\d+\s*组\s*$/, '').replace(/^\s*\d+\s*步后\s*/, '').replace(/^↳\s*/, ''))
                 .flatMap(g => g.split('、')).map(x => x.trim()).filter(Boolean)
             : [];
           const full = routePreview(s, me, me.position, prompt.options[k], prompt.remainingSteps ?? 0).outlook;

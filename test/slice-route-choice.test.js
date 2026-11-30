@@ -57,5 +57,6 @@ test('route choice panel renders both directions with distinct text', () => {
   assert.match(r.choice.innerHTML, /向下/);
   // #710 文案从「再往前可达：」改为「N 步后 …」（带步数分组）；
   // #4355c 起它折在 <details class="route-ahead"> 里，默认收起但仍在 DOM（点开可读）。
-  assert.match(r.choice.innerHTML, /<details class="route-ahead">[\s\S]*?再往前能碰到什么[\s\S]*?\d+ 步后/);
+  // #4420：标题不再是一句固定提示语，而是这条路径的首条后果（收起时就能读）。
+  assert.match(r.choice.innerHTML, /<details class="route-ahead"><summary>↳ \d+ 步后[\s\S]*?<em>[\s\S]*?\d+ 步后/);
 });

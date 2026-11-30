@@ -95,7 +95,21 @@
 .supply-options button,.route-choice,.landing-options button,.discard-card { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding:10px!important; width:100%; white-space:normal; }
 .supply-options span,.route-choice span,.landing-options span { display:block; color:#bfc7d1; font-size:12px; line-height:1.55; margin-top:4px; }
 .route-choice em { display:block; font-style:normal; color:#9fb0c4; font-size:11px; line-height:1.5; margin-top:2px; }
-.slice-mode #board .tok { width:25px; height:25px; }
+.route-choice em { display:block; font-style:normal; color:#9fb0c4; font-size:11px; line-height:1.5; margin-top:2px; }
+/* #4420：岔路里「再往前」的折叠区，以及「这条没有额外代价」的同形说明。
+   为什么需要这一块：左对齐后那行说明与按钮之间只有一条缝，实测盲读把它读成了
+   「两条路线共用的总注」，而不是「只属于下面这条路」。所以给它缩进 + 分隔线 + 统一字号，
+   与折叠区标题同一副长相，让它明确挂在所属的 .route-option 上。 */
+.route-option { display:flex; flex-direction:column; }
+.route-option + .route-option { margin-top:6px; }
+.route-ahead, .route-none {
+  margin:0; padding:4px 8px 0 10px;
+  font-size:11px; line-height:1.5; color:#9fb0c4;
+  border-left:2px solid #3f4652; margin-left:6px;
+}
+.route-ahead > summary { cursor:pointer; color:#c8d2de; font-size:11px; line-height:1.5; }
+.route-ahead > em { display:block; font-style:normal; margin-top:2px; }
+.slice-mode #hand.choice #choice .route-ahead, .slice-mode #hand.choice #choice .route-none { font-size:12px; padding-left:8px; }
 .slice-mode #side { font-family:system-ui,sans-serif; }
 .slice-mode .avatar { width:28px; height:28px; }
 .slice-mode .pline { font-size:13px; gap:5px; }
