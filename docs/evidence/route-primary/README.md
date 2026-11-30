@@ -49,6 +49,9 @@
 
 ## 发布回执
 
+**本片修复所在提交**：`ff292453c473768f42e68126517aca5c73d358e5`（父 `da12f6c`，
+再往前是已发布的 `ef65327`）。
+
 ```
 $ git push origin HEAD:refs/heads/master
    da12f6c..ff29245  HEAD -> master
@@ -56,6 +59,8 @@ $ git ls-remote origin refs/heads/master
 ff292453c473768f42e68126517aca5c73d358e5\trefs/heads/master
 ```
 
+记的是**提交对象**而不是 master 当时的头：后续只改文档的回执提交会把分支再往前推。
+要确认本页描述的是哪一版代码，用 `git show ff29245:src/ui/render.js` 取出的就是那一版。
 全量（同一次运行）：783 项 / 768 通过 / 14 失败 / 1 跳过；失败的 14 个名字与上一片逐条相同，
 没有一条与本次呈现改动相关。**不能用全量数字给本片背书**，判据是上面四条用例与两张 360×640 实拍。
 
