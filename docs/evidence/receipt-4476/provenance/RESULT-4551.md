@@ -136,7 +136,11 @@ cd /tmp/remote4551 && node --test --test-concurrency=1 test/receipt-source.test.
 - 第一次推后：`9f032a9c423c821cdc40770bf82b581f1e5f50fc	refs/heads/master`
 - 第二次推后：`4b4cc8738c7054e238ec8c137b571d26309cd536	refs/heads/master`
 - 第三次推前 `4b4cc87…`，推后：`9ddb67c17c1b0f548beb961ac45fa39c9e92b3e5	refs/heads/master`
-- 第四次（把这段改成本文）推前 `9ddb67c…`，推后见 `git ls-remote`（不再抄进来，理由同上）
+- 第四次推后：`077e296b88d05e4e151bb92f378264515d0e11f3	refs/heads/master`
+- 第五次推后：`950a15ae7a45e6348d26a207c118289a5af2f2c8	refs/heads/master`
+
+以上是**当时读到的值**，每改一次这份文件就会再多一个文档提交；当前值自己跑
+`git ls-remote origin refs/heads/master` 读，别信这里写的任何一个。
 
 ## 十、留下的
 
