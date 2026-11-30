@@ -403,12 +403,30 @@ $ git ls-remote origin master        # 推后，两次一致
 9530644e7b432be3993146df42eb7143c134d09c	refs/heads/master
 ```
 
+# #4457 收尾（数字钉来源 + 量具修 + 盲读）
+$ git ls-remote origin master        # 推前，两次一致
+a7785fb3f3238a64c7b4f130e7683c707c508c94	refs/heads/master
+a7785fb3f3238a64c7b4f130e7683c707c508c94	refs/heads/master
+$ git merge-base --is-ancestor a7785fb HEAD && echo ANCESTOR-YES
+ANCESTOR-YES
+$ git rev-list --count a7785fb..HEAD
+1
+$ git push origin HEAD:refs/heads/master
+   a7785fb..3922132  HEAD -> master
+$ git ls-remote origin master        # 推后，两次一致
+3922132e8e1691302ad38c0187504d82878c3141	refs/heads/master
+3922132e8e1691302ad38c0187504d82878c3141	refs/heads/master
+```
+
 - 引用提交对象而不是分支头（`master` 会继续移动）：
   - **`a1e9307`** —— #4423 本体（同源差额 + 旺季同源）；
   - **`bad7c9e`** —— 「少收 N」上到标题行 + 窄屏借高度（supervisor 抓的 360 缺口）；
   - **`2fc645f`** —— #4438 平局句删除 + 首条差异改比完整 5 步；
-  - **`9530644`** —— 本页加上推送回执与前后岔路文本（文档提交，不含产品字节）。
-- 两次推都是 fast-forward（`merge-base --is-ancestor` 先验过），未 force。
+  - **`9530644`** —— 本页加上推送回执与前后岔路文本（文档提交，不含产品字节）；
+  - **`3922132`** —— #4457：三个数各配提交与命令、矩阵改成 `SLICE_STYLES` 派生、
+    D1 补上「折叠标题在本路清单里」的断言、盲读逐字收入本目录、`support/receipt-4457/` 复跑脚本。
+    这一提交里**产品字节零改动**：只动 `test/direction-tie.test.js` 与证据/脚本。
+- 三次推都是 fast-forward（`merge-base --is-ancestor` 先验过），未 force。
 
 ## 九、没做 / 不能说的
 
