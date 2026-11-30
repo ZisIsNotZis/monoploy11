@@ -8,7 +8,7 @@ import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from
 import { reachableLandings, landingInfo, landingText, routePreview, sliceTargetIds, nextTurnWords, nextTurnStreetNames, streetCardModel, supplyWorth } from '../engine/insight.js';
 import { operateOffer } from '../engine/operate.js';
 import { renderSliceInsight, sliceResults, cardBudgetLine, sliceCardName, sliceCardDescription, sliceCardLine, upgradeAfterLine, pickTargetRows, money, buildForwardLine, buildOpportunityLine, buildOrderLine } from './slice.js?v=156';
-import { buyLedgerLines } from '../engine/market-ledger.js';
+import { buyLedgerFacts, buyLedgerLines } from '../engine/market-ledger.js';
 import { poolShareLine, roundsToRecover } from '../engine/payback.js';
 import { superdiceLines } from './superdice-preview.js';
 
@@ -562,6 +562,23 @@ function renderTakeover(el, p, pick, actions) {
   el.querySelector('[data-act="cancel-pick"]').onclick = () => actions.act('cancel-pick');
 }
 
+// Attach the upside to its own possible landing, never to the whole route.
+function stepPurchaseNote(state, player) {
+  const notes = new Map();
+  return plot => {
+    if (notes.has(plot.id)) return notes.get(plot.id);
+    let note = '';
+    if (!plot.owner && plot.affordable && !plot.closed && state.day >= plot.availableFromDay) {
+      const facts = buyLedgerFacts(state, plot.id, player);
+      if (facts && !facts.big && !facts.streetClosedNow && facts.streetMineCount === 1 && facts.streetGain > 0) {
+        note = `；买下后，原有店单次租金 ${money(facts.streetBefore)} → ${money(facts.streetAfter)}`;
+      }
+    }
+    notes.set(plot.id, note);
+    return note;
+  };
+}
+
 function renderChoice(el, state, p, actions) {
   resetOverflowHint(el);
   if (state.phase === 'over') {
@@ -785,10 +802,18 @@ function renderChoice(el, state, p, actions) {
       return;
     }
     const title = state.slice?'定步':isSteps ? '超级骰子' : '遥控骰子';
-    const desc = state.slice?'选 1–6 步，再按「出发」才会移动。下面列出可能落点，途中岔路仍由你选。':isSteps ? '选择本回合要走的步数；方向按正常规则处理。' : '选择本回合每颗骰子的点数；最终步数 = 点数 × 骰子数。';
-    el.innerHTML = `<h3>${title}</h3><p class="hint">${desc}</p><div class="dice-choice${state.slice?' landing-options':''}">${nums.map(n => `<button data-dice-choice="${n}">${n}${state.slice?` 步<span>${[...new Set(reachableLandings(state,p,n).map(id=>landingText(state,p,id)))].join('；')}</span>`:''}</button>`).join('')}</div>`;
+    const desc = state.slice?'选步数就会用掉定步卡，按「出发」才移动。以下是可能落点，岔路仍由你选。':isSteps ? '选择本回合要走的步数；方向按正常规则处理。' : '选择本回合每颗骰子的点数；最终步数 = 点数 × 骰子数。';
+    const noteForPlot = state.slice ? stepPurchaseNote(state, p) : undefined;
+    const heading = state.slice
+      ? `<div class="step-preview-head"><h3>${title}</h3><button type="button" data-step-cancel>先不出牌</button></div>`
+      : `<h3>${title}</h3>`;
+    el.innerHTML = `${heading}<p class="hint">${desc}</p><div class="dice-choice${state.slice?' landing-options':''}">${nums.map(n => `<button data-dice-choice="${n}">${n}${state.slice?` 步<span>${[...new Set(reachableLandings(state,p,n).map(id=>landingText(state,p,id,noteForPlot)))].join('；')}</span>`:''}</button>`).join('')}</div>`;
     el.querySelectorAll('[data-dice-choice]').forEach(b => b.onclick = () => actions.diceValue(+b.dataset.diceChoice));
-    if(state.slice)el.querySelectorAll('[data-dice-choice]').forEach(b=>{b.onmouseenter=b.onfocus=()=>actions.preview(+b.dataset.diceChoice);b.onmouseleave=b.onblur=()=>actions.preview(null);});
+    if (state.slice) {
+      const cancel = el.querySelector('[data-step-cancel]');
+      if (cancel) cancel.onclick = () => actions.diceValue(null);
+      el.querySelectorAll('[data-dice-choice]').forEach(b=>{b.onmouseenter=b.onfocus=()=>actions.preview(+b.dataset.diceChoice);b.onmouseleave=b.onblur=()=>actions.preview(null);});
+    }
     return;
   }
   const box = (title, body) => `<h3>${title}</h3>${body}`;

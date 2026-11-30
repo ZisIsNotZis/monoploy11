@@ -1,0 +1,17 @@
+第 2 天页面 accessibility snapshot 摘录（并非都能在手机首屏看到）
+现 37k 存 0 · 地 3 · 街道
+第 2 / 16 天
+你的资产 61,000 · 当前第 3 名
+已收租 0 · 已付租 0
+DisclosureTriangle "你上回合：资金 -8,000 · 资产 +0（买下 晨光街茶铺 8,000）" [expanded=false]
+D1 机会买家 停在 街道，旁边是 晨光街茶铺
+D1 机会买家 买下 晨光街茶铺（支付 8000）；你还剩 37,000，对手踩到付你 2,800
+D1 穿街高手 使用 停业 → 晨光街，停租 2 天
+D2 —— 第 2 天 · 机会买家 的回合 ——
+晨光街停业 · 还剩 1 天
+你的小店、茶铺暂不收租
+
+状态框用实触摸滑到底后的浏览器尺寸（CSS px，读取渲染 DOM 的 geometry，不是内态）
+summary y=615.0625–634.25; clientHeight=19; scrollHeight=19
+其父 y=615.0625–615.0625; clientHeight=0; scrollHeight=19; overflowY=auto
+再上一级（状态框） y=547.75–622.6875; clientHeight=73; scrollHeight=173; scrollTop=100; overflowY=auto

@@ -124,10 +124,10 @@ export function plotVisitLine(p, state) {
   // 付租走 pay()：付不出不是「按不动按钮」，是**破产**。这两个后果不能共用一个说法。
   return p.affordable === false ? `${p.owner} · ${rent} · 现金不够，会破产` : `${p.owner} · ${rent}`;
 }
-export function landingText(state, player, id) {
+export function landingText(state, player, id, noteForPlot) {
   const info=landingInfo(state,player,id);
   if(info.facility) return `${info.label}：失去 ${info.turnsLost} 回合，结算后停在${info.facility==='hospital'?'医院':'监狱'}入口`;
-  const details=info.plots.map(p=>`${p.name}：${plotVisitLine(p,state)}`);
+  const details=info.plots.map(p=>`${p.name}：${plotVisitLine(p,state)}${noteForPlot?.(p) ?? ''}`);
   return details.join(' / ') || (info.label==='零工'?'零工：随机收入，最多 3,000':info.label==='发薪处'?'经过发薪处 +4,000':info.label);
 }
 
