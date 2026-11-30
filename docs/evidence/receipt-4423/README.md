@@ -125,7 +125,24 @@ node --test test/*.test.js   → 764 tests / 750 pass / 14 fail
 `/src/engine/operate.js`）；新模块 `rent-gap.js` 已登记进 `support/serve-variant.py` 的白名单，
 不登记的话对照入口会 404。
 
-## 八、没做 / 不能说的
+## 八、推送回执
+
+```
+$ git ls-remote origin master        # 推前，两次一致
+66f40536aee2cc4e3240db30e38a6e80108cbb17	refs/heads/master
+
+$ git push origin HEAD:refs/heads/master
+   66f4053..a1e9307  HEAD -> master
+
+$ git ls-remote origin master        # 推后
+a1e930726b21d7d2309dba6dd96fec8e50dc2ec9	refs/heads/master
+```
+
+- 代码提交：**`a1e9307`**（`66f4053` 的直接子提交，fast-forward，未 force）。
+- 引用提交对象而不是分支头：本页所有说法对应 `a1e9307`；`master` 会继续移动。
+- 本页的证据与脚本也在同一个提交里，所以从 `a1e9307` 就够重放；`support/` 里两个脚本与 `test/` 两个用例是复跑的全部输入。
+
+## 九、没做 / 不能说的
 
 - **没有**复现「19,200 → 14,200」这一帧本身（种子没留在盲玩证据里，120 局重扫无此值）。用的同类帧见第二节。
 - **没有**在真机上验证线上部署；两张实拍都来自本机回环地址 + headless chrome-headless-shell。
