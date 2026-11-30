@@ -178,6 +178,26 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 **所以「764」这一行是当时那次运行的真读数，不是现状**；现状是上表最后一行。
 以后改这一节，请把提交与命令一起改，别只改数字。
 
+**「14」不是不变的下界：并行跑会多出 1–3 项，那是既有的并行竞态。**
+我在同一棵树上连跑 6 次（默认并行）：失败数依次是 14 / 14 / 14 / 14 / 17 / 15；
+加 `--test-concurrency=1` 再跑 2 次，两次都是 **14**。
+
+多出来的项是**互相踩同一个临时夹具**，与这一片无关：
+`test/receipt-provenance.test.js:122` 把夹具复制成 `docs/evidence/receipt-__tamper_gz__` 再删掉，
+而 `node --test` 默认按文件并行；`receipt-no-host-paths` / `receipt-product-binding` /
+`receipt-raw-or-unverifiable` 会在这半个目录存在时扫描整个 `docs/evidence/`，
+于是把它当成一份「没登记产品锁、没有 raw/、路径里有临时名」的回执。
+红的名字随调度变化 —— 17 那次多出的正是这三条：
+`交付回执里没有本机用户目录` / `每一份在库回执都写明它跑的是哪一把产品锁` /
+`每份在库回执要么自带可核的 raw/`。
+
+**这是既有的**：同样一行 `receipt-__tamper_gz__` 在 `66f4053` 的
+`test/receipt-provenance.test.js:122` 里逐字相同（`git show 66f4053:test/receipt-provenance.test.js`
+与本节所在树 `diff` 为空），我没有动过那个文件。
+
+所以引用套件数时，请连**并行度**一起引：默认并行是「14，另有竞态最多 +3」；
+`--test-concurrency=1` 是稳定 14。
+
 新增的 13 条（`rent-gap.test.js` 7 + `season-same-source.test.js` 4 +
 `rent-gap-visibility.test.js` 2）在 `a1e9307` 上全绿。
 `test/serve-variant-allowlist.test.js` 仍红，但红的是同两个老模块（`/src/engine/festival-preview.js`、
