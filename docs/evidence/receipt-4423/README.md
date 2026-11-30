@@ -1,5 +1,14 @@
 # #4423 收租 19,200 / 实收 14,200：把差额与原因写进面板和复盘
 
+## 先说清楚：这里的数字不是用户看到的那一帧
+
+**用户看到的是 19,200 → 14,200（差 5,000）；本轮无法复现那一帧（盲玩种子没留在证据里），
+证据改用同机制的 `take` seed 8 → 19,200 → 12,800（差 6,400）。**
+这两个数不是同一笔，别当成同一个：前者来自 [play-4355](../play-4355/README.md) 的窄屏盲玩记录，
+后者是本页可复跑的那一局。机制相同（对手全部身家 + 付完破产），数字不同。
+
+---
+
 上一页 [play-4355](../play-4355/README.md) 的窄屏盲玩记录里有一句：
 
 > D16 那笔旺季报价为 19,200，摘要写的是实收 14,200，差额来自对手现金不够，摘要里没直说。
@@ -23,8 +32,8 @@
 
 ## 二、这一帧的真复现
 
-窄屏盲玩那一局的种子没有留在证据里，所以我不能假装复现了「19,200 → 14,200」这一帧本身。
-我在同一配置（普通首页 → 争街 → 机会买家）上重扫了 120 局，**没有一帧正好是 19,200 → 14,200**，
+（这一节的前提见文首：用户那一帧 14,200/5,000 **没有**被复现。）
+在同一配置（普通首页 → 争街 → 机会买家）上重扫 120 局：**没有一帧 paid = 14,200**，
 最接近的几帧是 19,200 → 13,000（`take` seed 21/35/52，第 8–13 天）。
 
 故证据改用一条**同类且可复现**的帧：`take` seed 8，第 12 天，对手**穿街高手**踩到我的 3 级书屋：
@@ -88,6 +97,41 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 同源断言（父任务要的那个测试名）：**`test/rent-gap.test.js` → 同源①：面板与结算页的「少收」是同一个数，且等于日志差额**。
 另有 `同源②：结算页「你收租」= 日志里收款方是我的实付行合计`（seed 8/20/21/35）。
 
+## 四之二、360×640 上面板条曾把差额裁在自己的滚动盒外（supervisor 抓到的产品缺口）
+
+第一版把「少收 N」拼在**第 2 行**（「已收租 … · 已付租 …」那行）。实测 360×640：
+`#insight` 的 `clientHeight` 只有 14px、`scrollHeight` 168px —— 徽标在 DOM 里、在视口里，
+**却在面板条自己的滚动盒外**，玩家要滚动才看得到。那不是布局遗留，是本片卖的东西没做到：
+「决定前看懂代价」，代价被裁就等于没给。
+
+修法（沿用本文件已有的、已验收的同一套形态，不另造布局）：
+
+1. 徽标拼进**标题行**（`轮到你 … 少收 6,400`），这一行是这块面板在任何高度下都会画出来的第一行；
+   同时把第 2 行的重复去掉（一个数字只出现一次）。
+2. 窄屏按 `.closed-shops` / `[data-custody]` / `[data-book-lever]` 同一套「从棋盘借高度给侧栏」的做法
+   （`--gap-room:44px`，`#board` 减、`#side` 加）。
+
+量的结果（同一探针、同一帧）：
+
+| | 改前（第 2 行） | 改后（标题行 + 借高度） |
+| --- | --- | --- |
+| 徽标矩形 | 284–342 × 446–465 | 284–342 × **414–433** |
+| `#insight` 可视框 | 10–350 × 438–454（14px 高） | 10–350 × **406–443**（35px 高） |
+| `inside` | **false**（裁在 `div#insight`） | **true**（无裁剪祖先） |
+| 横向溢出 | 0 | 0 |
+
+**红臂**：把那条 `--gap-room` 规则删掉、重跑同一探针 → `inside=false, clip=div#insight`。
+再装回去 → `true`。这就是这条量具真的在量不确定的东西的证据。
+
+借高度没有弄坏 #3319b 的两条硬约束（同一帧同时量）：三张可见卡 `hittable:true`，
+玩家条第一行 `inside:true`（top 388，侧栏从 353 起）。第 4 张卡 `hittable:false` 但 `left:342`、
+`inViewportX:false` —— 它在单行横向滚动里本来就排在视口外（revision：#3319b 的形态就是
+「单行横滚，三张可见」），不是我把它挤出去的。
+
+测试：`test/rent-gap-visibility.test.js` 钉两件可静态验证的事（徽标在标题行上；
+窄屏规则的选择器必须真的命中 `#insight [data-rent-gap]`，并显式禁止再写成 `#hand` 那种空转选择器）。
+像素级的「真的看得到」由上面那份实拍回执给，不由测试冒充。
+
 ## 五、负控（证明断言在查原因，而不是只查两个数）
 
 - `负控：把归因改成「停业」，句子必须不再说破产` —— 同一行事实、只改 `cause`，句子必须换掉「破产」；
@@ -102,7 +146,8 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 | [shots/settlement-gap-360.png](shots/settlement-gap-360.png) | 改后 360×640：三句都在 |
 | [shots/settlement-gap-1366-before.png](shots/settlement-gap-1366-before.png) | 改前桌面 1366×768 |
 | [shots/settlement-gap-1366.png](shots/settlement-gap-1366.png) | 改后桌面 1366×768 |
-| [shots/panel-gap-360.png](shots/panel-gap-360.png) | 改后打卡面板：`已收租 36,000 · 已付租 0 · 少收 6,400` |
+| [shots/panel-gap-before-scroll-360.png](shots/panel-gap-before-scroll-360.png) | 改后 360×640 首屏（**未滚动**）：标题行右侧就写着 `少收 6,400` |
+| [shots/panel-gap-360.png](shots/panel-gap-360.png) | 同上（滚到资产行后），用来看第 2 行已不再重复这个数 |
 | [shots/panel-day13-360-before.png](shots/panel-day13-360-before.png) | 改前同一帧的面板（没有这一句） |
 | [before-360.json](before-360.json) / [after-360.json](after-360.json) | 两侧同一次播放的机器回执（含面板行的上下沿与滚动位置） |
 | [route-take-8.json](route-take-8.json) | 68 个 UI 动作的录制（种子、起手、每次提示与作答） |
@@ -110,9 +155,9 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 
 改前那一侧是 `66f4053` 的干净检出（`.tmp/4423-base`，detached）。
 
-面板这边有一处必须说明：360×640 上面板是可滚动的剩余高度，`已收租` 那一行在**可见视口内**，
-但它的段落底边会越过面板下沿（`before-360.json` 里 `inside:false`）。这是这件事之前就有的布局，
-不是这一片引入的；这一行不改布局，只把句尾加长（同帧段落盒 16px，未多折行）。
+`after-360.json` 现在是修完面板可见性之后的回执：`panel.inside: true`、`clip: null`、`overflowX: 0`，
+三张可见卡 `hittable: true`，玩家条 `inside: true`。`before-360.json` 是**改前**那一侧（没有徽标，`gap` 为 null）。
+面板那个缺口的完整账在第四节之二。
 
 ## 七、测试与既有失败
 
@@ -120,7 +165,8 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 node --test test/*.test.js   → 764 tests / 750 pass / 14 fail
 ```
 
-14 项与改前同名同数；新增的 11 条（`rent-gap.test.js` 7 + `season-same-source.test.js` 4）全绿。
+14 项与改前同名同数；新增的 13 条（`rent-gap.test.js` 7 + `season-same-source.test.js` 4 +
+`rent-gap-visibility.test.js` 2）全绿。
 `test/serve-variant-allowlist.test.js` 仍红，但红的是同两个老模块（`/src/engine/festival-preview.js`、
 `/src/engine/operate.js`）；新模块 `rent-gap.js` 已登记进 `support/serve-variant.py` 的白名单，
 不登记的话对照入口会 404。

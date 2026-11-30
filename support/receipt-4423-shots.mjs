@@ -52,7 +52,47 @@ const scrollPanelToGap = () => {
   const el = document.querySelector('#insight [data-rent-gap]');
   if (!el) return null;
   const shown = (el.textContent ?? '').replace(/\s+/g, ' ').trim();
-  return { shown, value: el.getAttribute('data-rent-gap') };
+  // #4423（supervisor）：不能只验证「在 DOM 里」——量它在不在面板条的可视框内，
+  // 以及面板条有没有横向溢出（徽标拼在标题行上，宽度不够时它会先被裁）。
+  const box = document.querySelector('#insight');
+  const view = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const inside = r.top >= view.top - 1 && r.bottom <= view.bottom + 1
+    && r.right <= view.right + 1 && r.left >= view.left - 1;
+  // 真正的裁剪祖先未必是 #insight（它的框只有 ~16px 高，而子元素画在它外面）。
+  // 逐层算一遍，取第一个不再包含它的祖先 —— 那才是玩家真的看不到的原因。
+  const chain = [];
+  let anc = el.parentElement;
+  while (anc && anc !== document.documentElement) {
+    const a = anc.getBoundingClientRect();
+    const c = el.getBoundingClientRect();
+    chain.push({ who: `${anc.tagName.toLowerCase()}${anc.id ? '#' + anc.id : ''}`,
+      rect: [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)],
+      overflow: `${getComputedStyle(anc).overflowX}/${getComputedStyle(anc).overflowY}`,
+      client: [anc.clientWidth, anc.clientHeight], scroll: [anc.scrollWidth, anc.scrollHeight],
+      contains: c.top >= a.top - 1 && c.bottom <= a.bottom + 1 && c.left >= a.left - 1 && c.right <= a.right + 1,
+      overflowX: anc.scrollWidth - anc.clientWidth });
+    anc = anc.parentElement;
+  }
+  const clip = chain.find(x => !x.contains) ?? null;
+  return { shown, value: el.getAttribute('data-rent-gap'),
+    rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)],
+    panel: [Math.round(view.left), Math.round(view.top), Math.round(view.right), Math.round(view.bottom)],
+    inside, clip, chain,
+    overflowX: box.scrollWidth - box.clientWidth,
+    headingWraps: (() => { const h = document.querySelector('#insight .turn-heading');
+      return h ? Math.round(h.getBoundingClientRect().height) : null; })(),
+    // 借高度不能把 #3319b 的两条硬约束弄坏：三张卡中心必须仍命中自己，
+    // 玩家条第一行必须仍在 #side 的可见区内。
+    cards: [...document.querySelectorAll('#cards [data-card]')].map(e => {
+      const c = e.getBoundingClientRect();
+      const hit = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2);
+      return { hittable: !!hit && e.contains(hit), left: Math.round(c.left), right: Math.round(c.right), top: Math.round(c.top), bottom: Math.round(c.bottom), inViewportX: c.left >= 0 && c.right <= innerWidth };
+    }),
+    players: (() => { const row = document.querySelector('#players .player, #players > *');
+      if (!row) return null;
+      const r = row.getBoundingClientRect(), side = document.querySelector('#side').getBoundingClientRect();
+      return { inside: r.top >= side.top - 1 && r.bottom <= side.bottom + 1,
+        top: Math.round(r.top), bottom: Math.round(r.bottom), sideTop: Math.round(side.top) }; })() };
 };
 const settle = () => {
   const gap = document.querySelector('.recap-account, [data-rent-gap]');
@@ -86,6 +126,8 @@ try {
     if (gap && !panelShot) {
       receipt.gapFrames++;
       // 先量这一行到底在不在可视区：截图里被裁掉就不能当证据。
+      // 面板高度是过渡出来的：点完立刻量会读到中间态。先等一帧稳定再量。
+      await new Promise(r => setTimeout(r, 350));
       receipt.panel = { ...gap, line: await b.read(panel), at: await b.read(panelBox) };
       await shot(`panel-gap-before-scroll-${width}.png`);
       await b.read(scrollPanelToGap);

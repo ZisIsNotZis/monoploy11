@@ -457,9 +457,14 @@ export function renderSliceInsight(el,state,p) {
   // 实测 360×640：加前缀后仍是完整可见的一行（最宽组合也不会被裁，见 probe-cashline2）。
   const cashNow = p.controller==='human' && state.phase==='action' ? `<b data-cash-now="${human.cash+human.deposit}">现金 ${money(human.cash+human.deposit)}</b> · ` : '';
   const operateCostLineHtml=operateCost?`<p class="hint" data-operate-cost>${cashNow}${operateCost}</p>`:'';
-  el.innerHTML=`<div class="turn-heading" data-custody-heading="${custody ? '1' : '0'}">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span></div>
+  // #4423（supervisor 在 360×640 上抓到的产品缺口）：这一条在短屏下只有 ~16px 高，
+  // 所以「少收 N」原来排在第 2 行（已收租/已付租那行）时根本不在可见条内 ——
+  // 数字在 DOM 里、在视口里，却在面板条自己的滚动盒外，玩家得滚动才看得到。
+  // 它必须坐在**第一行**（这一屏第一眼就是标题行），所以把徽标拼进标题行，
+  // 并且不再在资产行重复同一个数（一个数字只出现一次）。
+  el.innerHTML=`<div class="turn-heading" data-custody-heading="${custody ? '1' : '0'}">${heading} <span>第 ${Math.min(state.day,state.config.dayLimit)} / ${state.config.dayLimit} 天</span>${panelGapBadge(state, human)}</div>
     ${last?.operatingReceipt ? `<p class="hint" data-operate-account>上回合：${operatingAccount(last, true)}</p>` : ''}${operateCostLineHtml}
-    <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}${panelGap(state, human)}</p>
+    <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
     ${businessLine(state,human)}
     ${state.day<4?'<p class="hint" data-book-lever>街心书屋第 4 天开售：带 26,000 停在它旁边。当天补给选「接盘」拿定步，普通骰也能走到。</p>':bookHint}
     ${!state.over&&!state.custody&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
@@ -1327,12 +1332,12 @@ export function rentGapLine(state, human, { compact = false } = {}) {
     + `<p>${rentGapCause(first)}</p><p>${rentGapAdvice(first)}</p></div>`;
 }
 
-// 面板那行已经很满：只多一个短句。差额与结算页那句出自同一个 rentGapSummary，
-// 所以两边不可能各报一个数（#4423 要的就是这个等式）。
-function panelGap(state, human) {
+// 面板标题行的徽标：只多一个短句，且它是**第一行**（360×640 下这条带只有约 16px 高）。
+// 差额与结算页那句出自同一个 rentGapSummary，所以两边不可能各报一个数（#4423 要的就是这个等式）。
+function panelGapBadge(state, human) {
   const sum = rentGapSummary(state, human?.name);
   if (!sum.hits) return '';
-  return ` · 少收 <b data-rent-gap="${sum.gap}">${money(sum.gap)}</b>`;
+  return `<b class="gap-badge" data-rent-gap="${sum.gap}" title="应收减实到，百分点在结算页">少收 ${money(sum.gap)}</b>`;
 }
 
 // 我自己停在某间店旁边几次。引擎里这一步只问「要不要加盖」，从不收租 ——

@@ -43,6 +43,9 @@
 .slice-mode #insight { border:1px solid #464034; border-radius:8px; padding:10px; background:#d8a13f08; font:13px/1.6 system-ui,sans-serif; }
 .turn-heading { color:#f2ddad; font-weight:700; display:flex; justify-content:space-between; gap:8px; }
 .turn-heading span { color:#b6bec9; font-size:12px; }
+/* #4423：收租差额的徽标。它必须坐在标题行上（360×640 上面板条只有约 16px 高，
+   放在第 2 行就等于要滚动才看得到）。所以：不换行、不撑高、字号跟标题行一致。 */
+.turn-heading .gap-badge { color:#f0b37e; font-size:12px; font-weight:700; white-space:nowrap; }
 #insight p { margin:5px 0; }
 #insight details { max-height:110px; overflow:auto; color:#b8c2ce; }
 /* #1478b：summary 恒为 1 行。
@@ -1001,6 +1004,15 @@ button { font: inherit; }
   .slice-mode #desk:has([data-book-lever]) #side > #insight > details { flex-shrink: 0; }
   .slice-mode #desk:has([data-book-lever]) #board { height:calc(62vh - var(--book-room)); min-height:280px; }
   .slice-mode #desk:has([data-book-lever]) #side { height:calc(38vh + var(--book-room)); }
+  /* #4423：收租少收过时，那块蒙标就在标题行上，但窄屏默认只剩 ~14px 的可视高度
+     （实测 360×640：#insight clientHeight 14、scrollHeight 168），徽标落在自己面板条的滚动盒外
+     —— 数字在 DOM 里、在视口里，玩家却要滚动才看得到。这正是本片要解决的「决定前看懂代价」。
+     沿用上面 .closed-shops / [data-custody] / [data-book-lever] 同一个形态：从棋盘借 44px 给侧栏，
+     让标题行（连着徽标）整块落在面板可见区内。不动手牌、不动字号、不删任何一条内容。
+     判据：support/receipt-4423-shots.mjs 量「徽标落在 #insight 可视框内」，红臂＝去掉这条规则就变 false。 */
+  .slice-mode #desk:has(#insight [data-rent-gap]) { --gap-room:44px; }
+  .slice-mode #desk:has(#insight [data-rent-gap]) #board { height:calc(62vh - var(--gap-room)); min-height:280px; }
+  .slice-mode #desk:has(#insight [data-rent-gap]) #side { height:calc(38vh + var(--gap-room)); }
   /* #3468：有那只营业按钮时，#insight 里第一块是「营业还是掷骰：…」，它有两行。
      实测 390×844：标题 594–613、代价句 618–656，而这块的可视下边 647 ⇒ 第二行最后 8px
      被裁（supervisor 真机第一张截图就是这个：2,000 的下半截看不到）。

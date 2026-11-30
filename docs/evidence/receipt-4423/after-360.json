@@ -8,35 +8,193 @@
  "errors": [],
  "panelAtLast": {
   "panel": [
-   438,
-   454
+   408,
+   443
   ],
   "line": [
-   439,
-   478
+   409,
+   448
   ],
   "lineHeight": 38,
-  "paragraphHeight": 16,
+  "paragraphHeight": 35,
   "scrollTop": 31,
   "scrollable": true,
   "inside": false,
   "inViewport": true
  },
  "panel": {
-  "shown": "6,400",
+  "shown": "少收 6,400",
   "value": "6400",
-  "line": "你的资产 103,000 · 当前第 1 名已收租 36,000 · 已付租 0 · 少收 6,400",
+  "rect": [
+   284,
+   414,
+   342,
+   433
+  ],
+  "panel": [
+   10,
+   406,
+   350,
+   443
+  ],
+  "inside": true,
+  "clip": null,
+  "chain": [
+   {
+    "who": "div",
+    "rect": [
+     18,
+     414,
+     342,
+     433
+    ],
+    "overflow": "visible/visible",
+    "client": [
+     324,
+     19
+    ],
+    "scroll": [
+     324,
+     19
+    ],
+    "contains": true,
+    "overflowX": 0
+   },
+   {
+    "who": "div#insight",
+    "rect": [
+     10,
+     406,
+     350,
+     443
+    ],
+    "overflow": "auto/auto",
+    "client": [
+     338,
+     35
+    ],
+    "scroll": [
+     338,
+     168
+    ],
+    "contains": true,
+    "overflowX": 0
+   },
+   {
+    "who": "aside#side",
+    "rect": [
+     0,
+     353,
+     360,
+     640
+    ],
+    "overflow": "visible/visible",
+    "client": [
+     360,
+     286
+    ],
+    "scroll": [
+     360,
+     286
+    ],
+    "contains": true,
+    "overflowX": 0
+   },
+   {
+    "who": "main#desk",
+    "rect": [
+     0,
+     0,
+     360,
+     640
+    ],
+    "overflow": "visible/visible",
+    "client": [
+     360,
+     640
+    ],
+    "scroll": [
+     360,
+     640
+    ],
+    "contains": true,
+    "overflowX": 0
+   },
+   {
+    "who": "body",
+    "rect": [
+     0,
+     0,
+     360,
+     640
+    ],
+    "overflow": "auto/auto",
+    "client": [
+     360,
+     640
+    ],
+    "scroll": [
+     360,
+     640
+    ],
+    "contains": true,
+    "overflowX": 0
+   }
+  ],
+  "overflowX": 0,
+  "headingWraps": 19,
+  "cards": [
+   {
+    "hittable": true,
+    "left": 12,
+    "right": 116,
+    "top": 535,
+    "bottom": 631,
+    "inViewportX": true
+   },
+   {
+    "hittable": true,
+    "left": 122,
+    "right": 226,
+    "top": 535,
+    "bottom": 631,
+    "inViewportX": true
+   },
+   {
+    "hittable": true,
+    "left": 232,
+    "right": 336,
+    "top": 535,
+    "bottom": 631,
+    "inViewportX": true
+   },
+   {
+    "hittable": false,
+    "left": 342,
+    "right": 446,
+    "top": 535,
+    "bottom": 631,
+    "inViewportX": false
+   }
+  ],
+  "players": {
+   "inside": true,
+   "top": 388,
+   "bottom": 400,
+   "sideTop": 353
+  },
+  "line": "你的资产 103,000 · 当前第 1 名已收租 36,000 · 已付租 0",
   "at": {
    "panel": [
-    438,
-    454
+    406,
+    443
    ],
    "line": [
-    470,
-    509
+    438,
+    476
    ],
    "lineHeight": 38,
-   "paragraphHeight": 16,
+   "paragraphHeight": 37,
    "scrollTop": 0,
    "scrollable": true,
    "inside": false,
@@ -45,15 +203,15 @@
  },
  "panelAfterScroll": {
   "panel": [
-   434,
-   450
+   406,
+   443
   ],
   "line": [
-   435,
-   474
+   407,
+   445
   ],
   "lineHeight": 38,
-  "paragraphHeight": 16,
+  "paragraphHeight": 37,
   "scrollTop": 31,
   "scrollable": true,
   "inside": false,
@@ -61,15 +219,15 @@
  },
  "panelAtDay13": {
   "panel": [
-   434,
-   450
+   406,
+   443
   ],
   "line": [
-   435,
-   474
+   407,
+   445
   ],
   "lineHeight": 38,
-  "paragraphHeight": 16,
+  "paragraphHeight": 37,
   "scrollTop": 31,
   "scrollable": true,
   "inside": false,

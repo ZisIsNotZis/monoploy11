@@ -62,7 +62,8 @@ test('同源①：面板与结算页的「少收」是同一个数，且等于�
 
   const el = { innerHTML: '', hidden: false, scrollTop: 0 };
   renderSliceInsight(el, s, me);
-  const panel = /<b data-rent-gap="(\d+)">/.exec(el.innerHTML);
+  // #4423：徽标现在拼在标题行上（360×640 的面板条只有一行高），带 class="gap-badge"。
+  const panel = /<b[^>]*\bdata-rent-gap="(\d+)"[^>]*>/.exec(el.innerHTML);
   assert.ok(panel, `面板上没有少收这个数：${el.innerHTML.slice(0, 400)}`);
   assert.equal(Number(panel[1]), logGap, '面板的少收 ≠ 日志差额');
 
