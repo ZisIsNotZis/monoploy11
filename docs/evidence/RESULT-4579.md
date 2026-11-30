@@ -159,9 +159,14 @@ CHROME=... node --check8001-equivalent.mjs <tree> /    # 探针见 .scratch/4579
 ```
 # 推前
 04f1c6be81b86f7d549b22492f89da8221695304	refs/heads/master
+# push 输出
+   04f1c6b..affb45d  affb45ded4dd2cee1705c3e11e31e489f19ef922 -> master
 # 推后
-<push 之后回填原文>
+affb45ded4dd2cee1705c3e11e31e489f19ef922	refs/heads/master
 ```
+
+推的是显式 sha（`affb45d…:refs/heads/master`），不是本地 `master` 分支名 ——
+本地 `master` 落后 86 个提交且带着未跟踪的草稿，按名字推会把别的东西一起带上。
 
 ---
 
