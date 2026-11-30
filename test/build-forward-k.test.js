@@ -6,8 +6,6 @@ import { sliceAnswer } from '../src/engine/slice-ai.js';
 import { rentFor } from '../src/engine/economy.js';
 import { render } from '../src/ui/render.js';
 import { LANDING_STATS, buildForwardK, buildForwardLine, upgradeSteps, sliceResults } from '../src/ui/slice.js';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 
 // #993：付费加盖**之前**要给一个可算的数。
 //
@@ -170,48 +168,8 @@ test('#993 那句“被踩到 N 局”必须是真数据：表与实跑一致（
   const tableZero = LANDING_STATS.table[plot][0] / LANDING_STATS.games;
   assert.ok(Math.abs(zero / total - tableZero) <= 0.25, `抽样 0 次占比 ${zero}/${total} 与表 ${tableZero.toFixed(2)} 差太远`);
 });
-
-// #3330 改判据：以前这条钉的是**样例轨迹**（六条具体句子 + 它们的 sha16）。
-// 那个形状在改平衡时会红得没有意义：起手现金一变，局内轨迹就变，撞上哪间店、
-// 第几天回本都跟着变 —— 但文案一个字没动。本轮改的就是起手现金，于是它红了；
-// 而它红的时候并不能回答「口径有没有被改」。
-//
-// 现在钉的是**模板与口径**，与轨迹无关：
-//   ① 结算段的句头模板在源码里逐字等于已签那句（改文案必红）；
-//   ② 真实跑局产生的每一条免费句都符合已签句式（只有店名/级数/天数/次数/金额是变量）；
-//   ③ verdict 只能取已签的几种写法（多一种状态就是新口径，必须显式重签）；
-//   ④ 多局抽样下这类句仍然真的出现（防模板对、却一行也不产生）。
-// ④ 覆盖旧判据担心的「彻底不说话」；①②③ 比「六条样例」更直接地回答口径问题。
-test('#993 负对照：免费档句子只能是已签模板与已签口径（模板 sha16 已签）', async () => {
-  // #1026 重签说明（只改「条数固定」，不动任何已签文本）：
-  // `groundPhase` 补了在押守卫后，这条负对照的**条数**从 6 掉到 5。
-  //
-  // 归因已坐实，不是免费档文案被改：
-  //   在改前副本上把「在押状态下的 build 提议」一律拒掉，与改后「根本不问」的输出
-  //   **逐行完全一致**（.scratch/1026-custody/probe-attr.mjs，5 局 5 对）。
-  //   少掉的是 take/42「晨光街茶铺（免费翻修 升到 3 级，第 4 天）…第 14 天」：
-  //   该局穿街高手在监狄格上被问过一次 10,000 付费加盖，守卫去掉后他多留了这笔钱，
-  //   后续路线变了，这次免费翻修在新轨迹里不再发生。
-  //   文案模板 src/ui/slice.js:608 一字未动。
-  //
-  // 判据改成子集 + 逐字，比「固定 6 条」更严：
-  //   - 已签集合自身的 sha16 必须仍是 69a7845ec4bf83dc（改这里就是改判据，必须重签）；
-  //   - 出现任何一条不在已签集合里的话 → 红（口径被改）；
-  //   - 少掉的必须能逐条点名，且只允许是已知那一条（轨迹变化必须可见，不能默默少）。
-  // ① 句头模板：源码里必须逐字包含这一句。这是 981 签的那一行的形状，
-  // 改模板（把「实收」「本钱」换成别的说法）会直接红。
-  const HEAD_TEMPLATE = 'const head = `${s.plot}（${s.paid ? `花 ${money(s.cost)}` : \'免费翻修\'} 升到 ${s.level} 级，第 ${s.day} 天）`;';
-  const SOURCE = readFileSync(new URL('../src/ui/slice.js', import.meta.url), 'utf8');
-  assert.ok(SOURCE.includes(HEAD_TEMPLATE), '结算段的句头模板被改了 —— 免费档文案不是图表，不能改口径');
-  // ② 每一条免费句只允许数字/店名是变量。
-  const SENTENCE = /^<li>\S+（免费翻修 升到 [23] 级，第 \d+ 天）：实收 \d+ 次 \/ [\d,]+ — .+<\/li>$/;
-  // ③ verdict 已签的四种写法（stepVerdict 的完整分支）。
-  const VERDICTS = [
-    /^已回本，第 \d+ 天收回本钱(（其中 \d+ 次撞上停业，没收钱）)?$/,
-    /^已回本(（其中 \d+ 次撞上停业，没收钱）)?$/,
-    /^这一步之后 0 次踩到 — 账面回本没兑现$/,
-    /^收了 [\d,]+，还不够本(（其中 \d+ 次撞上停业，没收钱）)?$/,
-  ];
+// 用真实日志复跑，防止测试夹具认得到翻修，而真实结束页漏掉了。
+test('多局结算：免费翻修有独立的租金结果，不进入付费回本统计', async () => {
   const free = [];
   for (const style of ['grow', 'take', 'cross']) for (const seed of [1, 5, 7, 11, 13, 23, 42]) {
     const state = startSession(createSliceConfig({ seed, style }));
@@ -220,21 +178,17 @@ test('#993 负对照：免费档句子只能是已签模板与已签口径（模
       async ask(q) { if (++n > 5000) throw new Error('limit'); state.pending = null; state.mapPick = null; return sliceAnswer(q, state); } });
     const html = sliceResults(state);
     const steps = upgradeSteps(state);
-    // 按 <li> 切、不靠正则跨段匹配：上一版用全局正则匹配整句，一旦某句不匹配
-    // （例如文案真的被改），相邻的 <li> 会被跨段粘成一条，索引与 steps 错位，
-    // 报出的「额外句」合着几句付费行——那次输出就是証据。先断言条数对齐，再按位取。
-    const items = [...html.matchAll(/<li>(.*?)<\/li>/gs)].map(m => `<li>${m[1]}</li>`);
-    assert.equal(items.length, steps.length,
-      `回本段 <li> 数（${items.length}）与 upgradeSteps（${steps.length}）不一致，索引对齐不成立（截图不能只靠位置）`);
-    items.forEach((li, i) => { if (!steps[i].paid && steps[i].state === 'ok') free.push(li); });
+    const items = [...html.matchAll(/<li>(.*?)<\/li>/gs)].map(m => m[1]);
+    assert.equal(items.length, steps.length);
+    for (const [i, step] of steps.entries()) {
+      if (step.paid) continue;
+      const row = items[i];
+      assert.equal(step.state, 'free');
+      assert.match(row, /免费翻修 .*这一步没花钱；被踩 \d+ 次，(?:没收到租金|实收租金 [\d,]+)/);
+      assert.doesNotMatch(row, /回本|收回本钱/);
+      free.push(step);
+    }
   }
-  // ② 句式：每条免费句都必须是已签形状，且 verdict 落在已签集里。
-  // 变量位置只允许是店名、级数、天数、次数、金额 —— 多一个词就是口径被改。
-  const bad = free.filter(l => !SENTENCE.test(l));
-  assert.deepEqual(bad, [], `出现了已签句式之外的免费句（口径被改了）：${bad.join(' / ')}`);
-  const verdictOf = l => l.replace(/^.*— /, '').replace(/<\/li>$/, '');
-  const oddVerdicts = [...new Set(free.map(verdictOf).filter(v => !VERDICTS.some(re => re.test(v))))];
-  assert.deepEqual(oddVerdicts, [], `出现已签之外的 verdict 写法（新增状态必须显式重签）：${oddVerdicts.join(' / ')}`);
-  // ④ 真的会说话：模板对而一行不产生也是坏的。
-  assert.ok(free.length >= 4, `免费句只剩 ${free.length} 条，样本太少判据失效`);
+  assert.ok(free.some(s => s.earned > 0), '复跑至少覆盖一条收到租金的免费翻修');
+  assert.ok(free.some(s => s.earned === 0), '复跑至少覆盖一条没收到租金的免费翻修');
 });

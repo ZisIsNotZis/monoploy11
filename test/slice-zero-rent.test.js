@@ -8,8 +8,7 @@ import { sliceResults, actualRentByPlot } from '../src/ui/slice.js';
 // 旧实现把它计成「被踩到」（hits+1, paid+0），而免费翻修的判定是 `hits > 0`
 // ⇒ 会打出「实收 1 次 / 0 — 已回本」。
 //
-// 那是谎话：人确实走过去了，但一分钱没收，根本没有回本。
-// 这条测试就是钉住它：0 元行必须单列，回本判定只看真收到的钱。
+// 免费翻修只报到访与实收，停业到访不算收到租金。
 
 function slice() {
   const s = startSession(createSliceConfig({ seed: 7, style: 'grow' }));
@@ -39,19 +38,19 @@ test('免费翻修只撞上停业（0 元）时，不能说已回本', () => {
   s.log.push({ day: 5, text: '甲 向 乙 应付租金 0（东巷小店）' });
   const html = sliceResults(s);
   assert.equal(/已回本/.test(html), false, `一分钱没收却说已回本：${html}`);
-  assert.match(html, /账面回本没兑现/, '必须说未兑现');
-  assert.match(html, /走过 1 次但一次也没收到钱/, '应拆穿「走过但没收钱」');
+  assert.doesNotMatch(html, /账面回本没兑现/);
+  assert.match(html, /这一步没花钱；被踩 1 次，没收到租金/);
   assert.match(html, /1 次撞上停业/, '应说明原因');
 });
 
-test('既有收到钱又有停业时，报已回本但标明其中几次没收钱', () => {
+test('免费翻修既收到租金又遭遇停业时，报告实收及停业次数，不判回本', () => {
   const s = slice();
   humanWithHistory(s, ['我 使用 翻修 → 晨光街茶铺，升到 2 级']);
   s.log.push({ day: 5, text: '甲 向 乙 应付租金 4200（晨光街茶铺）' });
   s.log.push({ day: 9, text: '甲 向 乙 应付租金 0（晨光街茶铺）' });
   const html = sliceResults(s);
-  assert.match(html, /已回本/);
-  assert.match(html, /实收 2 次 \/ 4,200/, `次数应包含停业那次，金额不包含：${html}`);
+  assert.doesNotMatch(html, /已回本|收回本钱/);
+  assert.match(html, /这一步没花钱；被踩 2 次，实收租金 4,200/);
   assert.match(html, /其中 1 次撞上停业/, '应标出哪几次没收钱');
 });
 

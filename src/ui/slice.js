@@ -481,8 +481,7 @@ export function actualRentByPlot(state) {
     if (!m) continue;
     const amount = Number(m[1]);
     const plot = m[2];
-    // 0 元行 = 人走过去了但那条街停业封租。必须与「真收到钱」分开：
-    // 否则免费翻修会因为 hits>0 被判成已回本，而玩家实际一分钱没收。
+    // 0 元行 = 人走过去了但那条街停业封租，不算收到钱。
     const row = out.get(plot) ?? { hits: 0, paid: 0, freeHits: 0 };
     row.hits += 1;
     row.paid += amount;
@@ -913,43 +912,41 @@ export function upgradeSteps(state) {
     const hits = rows.length;
     const earned = rows.reduce((a, r) => a + r.earned, 0);
     const zeroHits = rows.filter(r => r.zero).length;
-    const target = s.paid ? s.cost : 1;   // 免费翻修的「本」= 别白升：收到 1 元就算兑现
+    // 免费翻修没有现金成本，只记到访和实收，不设回本门槛。
+    const target = s.paid ? s.cost : null;
     const value = upgradeValueStep(state, s.plot);
     // 记分口径要收够的数：花出去的钱里有一部分变成了地产标价，仍在你的资产里。
-    const cashNeed = Math.max(0, target - value);
+    const cashNeed = s.paid ? Math.max(0, s.cost - value) : null;
     let firstDay = null, acc = 0;
-    for (const r of rows) { acc += r.earned; if (acc >= target) { firstDay = r.day; break; } }
-    // 三向状态在数据层就定下来，屏幕与校验读同一份 —— 两处各算一次必然分叉。
-    //   ok     = 该段租金已够本
-    //   unread = 不够本（含 0 次踩到）；其中 cashShort 区分「记分不亏、现金未收回」
-    // 没有第三种「说了够本但算起来不够」—— 那不是状态，是 bug，由 verify-real 抓。
-    const state3 = earned >= target ? 'ok' : 'unread';
-    const cashShort = state3 === 'unread' && cashNeed > 0 && earned >= cashNeed;
+    if (s.paid) {
+      for (const r of rows) { acc += r.earned; if (acc >= s.cost) { firstDay = r.day; break; } }
+    }
+    const status = !s.paid ? 'free' : earned >= s.cost ? 'ok' : 'unread';
+    const cashShort = status === 'unread' && cashNeed > 0 && earned >= cashNeed;
     // #981：付费档的「0 次踩到」必须能分清「没人来」和「来了但钱记在下一步」。
     // 只看整局两个数，不改窗口口径：wholeHits = 本局该店一共被踩几次；
     // afterUpHits = 这次升级之后（含下一次升级之后）一共几次。两个都只是数，不写因果。
     const wholeHits = rentRows.filter(r => r.plot === s.plot).length;
     const afterUpHits = rentRows.filter(r => r.plot === s.plot
       && (s.idx >= 0 ? r.k > s.idx : (typeof s.day !== 'number' || r.day >= s.day))).length;
-    const step = { ...s, hits, earned, zeroHits, target, value, cashNeed, firstDay, state: state3, cashShort,
+    const step = { ...s, hits, earned, zeroHits, target, value, cashNeed, firstDay, state: status, cashShort,
       wholeHits, afterUpHits };
     step.verdict = stepVerdict(step);
     return step;
   });
 }
 
-// 一步的判定：三向（成立 / 仍读不出 / 记分成立但现金未收回）。
-// 只有该段租金真的够本才写「已回本」，且必须给出首次够本的那一天（可对着逐日资产核）。
+// 只有付费且该段租金真的够本才写「已回本」，并在有记录时注明首次够本的日期。
 function stepVerdict(step) {
   const closeNote = step.zeroHits > 0 ? `（其中 ${step.zeroHits} 次撞上停业，没收钱）` : '';
+  if (!step.paid) {
+    const rent = step.earned > 0 ? `实收租金 ${money(step.earned)}` : '没收到租金';
+    return `这一步没花钱；被踩 ${step.hits} 次，${rent}${closeNote}`;
+  }
   if (step.hits === 0) {
-    // #981：只付费档加这一句。免费档这一行逐字不动（已签收断言钉着）。
-    // 两个数并排给出，玩家自己能看出是「这局没人走这条街」还是「人来了、钱记在下一步」。
-    if (step.paid && typeof step.wholeHits === 'number') {
-      return `这一步之后 0 次踩到 — 账面回本没兑现`
-        + `（本局这间店一共被踩 ${step.wholeHits} 次，这次升级之后 ${step.afterUpHits} 次）`;
-    }
-    return '这一步之后 0 次踩到 — 账面回本没兑现';
+    // #981：并列给出两种次数，区分「没人来」和「人来了，但记在下一步」。
+    return `这一步之后 0 次踩到 — 账面回本没兑现`
+      + `（本局这间店一共被踩 ${step.wholeHits} 次，这次升级之后 ${step.afterUpHits} 次）`;
   }
   if (step.earned === 0) return `这一步之后走过 ${step.hits} 次但一次也没收到钱${closeNote} — 账面回本没兑现`;
   if (step.earned >= step.target) {
@@ -1223,19 +1220,23 @@ export function buildOrderLine(state, plotId, cost, viewer) {
   return head + fork + otherPart;
 }
 
-// 结算页这一段。旧标题与「实收 N 次 / 金额」的写法保留（已签收断言钉着），
-// 只把统计口径从整局改成按步，并把「到第几天收回」补上。
+// 同店按时间切段。免费翻修留在升级时间线上，但不参与付费回本统计。
 export function stepPaybackSection(state) {
   const steps = upgradeSteps(state);
   if (!steps.length) return '';
   const rows = steps.map(s => {
     const head = `${s.plot}（${s.paid ? `花 ${money(s.cost)}` : '免费翻修'} 升到 ${s.level} 级，第 ${s.day} 天）`;
-    return `<li>${head}：实收 ${s.hits} 次 / ${money(s.earned)} — ${s.verdict}</li>`;
+    const result = s.paid ? `实收 ${s.hits} 次 / ${money(s.earned)} — ${s.verdict}` : s.verdict;
+    return `<li>${head}：${result}</li>`;
   }).join('');
   const plots = new Set(steps.map(s => s.plot));
   const zeroPlots = [...plots].filter(name => !steps.filter(s => s.plot === name).some(s => s.hits > 0)).length;
-  const done = steps.filter(s => s.state === 'ok').length;
-  return `<details><summary>你升级过的店，本局到底回本没有（${steps.length} 步 / ${plots.size} 间，${done} 步够本，${zeroPlots} 间从未被踩到）</summary>`
+  const paid = steps.filter(s => s.paid);
+  const done = paid.filter(s => s.state === 'ok').length;
+  const paidSummary = paid.length ? `付费 ${paid.length} 步，${done} 步回本` : '无付费升级';
+  const freeCount = steps.length - paid.length;
+  const freeSummary = freeCount ? `；免费翻修 ${freeCount} 步` : '';
+  return `<details><summary>升级后的租金与付费回本（${plots.size} 间店：${paidSummary}${freeSummary}；${zeroPlots} 间升级后没被踩到）</summary>`
     + `<ul>${rows}</ul>`
     + `<p class="hint">一步只算它之后、同一间店下次升级之前的租金；升级前那间店收的租不算在这一步里。`
     + `注意：一局只有 ${state.config.dayLimit} 天，很多店只是没等到人来，不一定是这一步选错。这里说的是本局实况，不是评价。</p></details>`;

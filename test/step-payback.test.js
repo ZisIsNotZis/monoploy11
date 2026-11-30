@@ -109,7 +109,7 @@ test('负对照④：撞上停业算被踩到，但不能算收到钱', () => {
   assert.equal(step.zeroHits, 1, '要单列停业那次');
   assert.equal(step.earned, 0, '一分钱没收');
   assert.equal(/已回本/.test(step.verdict), false, `0 元不能说够本：${step.verdict}`);
-  assert.match(step.verdict, /一次也没收到钱/);
+  assert.match(step.verdict, /这一步没花钱；被踩 1 次，没收到租金/);
 });
 
 // ——— 负对照⑤：应付 ≠ 实付 ———
@@ -144,17 +144,25 @@ test('记分上不亏但现金没收回：必须两个数都写，不能说「�
   assert.equal(/现金还差 -/.test(step.verdict), false, `现金缺口不可能是负数：${step.verdict}`);
 });
 
-// ——— 旧断言靠的两种写法都要保留 ———
-test('段落保留旧标题与「实收 N 次 / 金额」写法（已签收断言钉着）', () => {
+test('付费回本分母和分子均排除免费翻修，即使免费档收到租金', () => {
+  const paid = upPaid('晨光街茶铺', 2, 6000);
+  const free = upFree('晨光街茶铺', 3);
   const s = mk({
-    log: [{ day: 4, text: upFree('晨光街茶铺', 2) }, paidRow(5, '甲', '晨光街茶铺', 4200)],
-    history: [{ day: 4, playerId: 'h', lines: [upFree('晨光街茶铺', 2)] }],
+    log: [{ day: 3, text: paid }, paidRow(4, '甲', '晨光街茶铺', 6000),
+      { day: 5, text: free }, paidRow(6, '甲', '晨光街茶铺', 4200)],
+    history: [{ day: 3, playerId: 'h', lines: [paid] }, { day: 5, playerId: 'h', lines: [free] }],
   });
+  const [paidStep, freeStep] = upgradeSteps(s);
+  assert.equal(paidStep.earned, 6000);
+  assert.equal(paidStep.state, 'ok');
+  assert.equal(freeStep.earned, 4200);
+  assert.equal(freeStep.state, 'free');
+  assert.equal(freeStep.target, null);
+  assert.equal(freeStep.firstDay, null);
   const html = stepPaybackSection(s);
-  assert.match(html, /你升级过的店，本局到底回本没有/);
-  assert.match(html, /实收 1 次 \/ 4,200/);
-  assert.match(html, /第 4 天/);
-  assert.match(html, /第 5 天收回本钱/);
+  assert.match(html, /付费 1 步，1 步回本；免费翻修 1 步/);
+  assert.match(html, /实收 1 次 \/ 6,000 — 已回本，第 4 天收回本钱/);
+  assert.match(html, /免费翻修 升到 3 级，第 5 天）：这一步没花钱；被踩 1 次，实收租金 4,200<\/li>/);
 });
 
 test('不是人类升的店不进这一段', () => {
@@ -213,14 +221,15 @@ test('#981 付费档：钱到了但落在下一次升级之后 —— 两个数�
   assert.equal(/已回本/.test(first.verdict), false, '钱不在这一步的窗口里，不能说已回本');
 });
 
-test('#981 免费档的那句话逐字不动（这条钉子守已签收措辞）', () => {
+test('免费档没有到访也没有回本门槛，不写回本失败', () => {
   const s = mk({
     log: [{ day: 4, text: upFree('晨光街茶铺', 2) }],
     history: [{ day: 4, playerId: 'h', lines: [upFree('晨光街茶铺', 2)] }],
   });
   const [step] = upgradeSteps(s);
-  assert.equal(step.verdict, '这一步之后 0 次踩到 — 账面回本没兑现',
-    `免费档多一个字都算改已签收的句子：${step.verdict}`);
+  assert.equal(step.state, 'free');
+  assert.equal(step.cashNeed, null);
+  assert.equal(step.verdict, '这一步没花钱；被踩 0 次，没收到租金');
 });
 
 // ——— rentRowsFor 的基本契约（供上面几条共用的底座） ———

@@ -50,7 +50,7 @@ test('actualRentByPlot 与逐条手工统计完全一致', () => {
   assert.equal(actualRentByPlot(s).get('晨光街茶铺').paid, 5000, '停业那次金额 0，合计应仍为 5000');
 });
 
-test('结算页写出「实收 N 次 / 金额」，且与日志一致', () => {
+test('结算页写出免费翻修后的到访与实收，且与日志一致', () => {
   const s = slice();
   const human = s.players.find(p => p.controller === 'human');
   const plot = human.properties[0];
@@ -58,21 +58,20 @@ test('结算页写出「实收 N 次 / 金额」，且与日志一致', () => {
   s.log.push({ day: 5, text: `甲 向 乙 应付租金 4200（${name}）` });
   s.slice.history.push({ day: 4, playerId: human.id, money: 0, assets: 0, cardsPlayed: 0, lines: [`${human.name} 使用 翻修 → ${name}，升到 2 级`] });
   const html = sliceResults(s);
-  assert.match(html, /你升级过的店，本局到底回本没有/, '结算页缺少实际回本段');
-  assert.match(html, /实收 1 次 \/ 4,200/, `次数或金额不对：${html}`);
-  assert.match(html, /已回本/, '免费翻修被踩到一次就该判回本');
+  assert.match(html, /升级后的租金与付费回本/);
+  assert.match(html, /无付费升级；免费翻修 1 步/);
+  assert.match(html, /这一步没花钱；被踩 1 次，实收租金 4,200/);
+  assert.doesNotMatch(html, /已回本|收回本钱/);
 });
 
-test('从未被踩到的店必须明说「0 次踩到」，不编回合数', () => {
+test('免费翻修后无人到访，明说没花钱、没收到租金，不判回本', () => {
   const s = slice();
   const human = s.players.find(p => p.controller === 'human');
   const name = s.map.plots.find(p => p.id === human.properties[0]).name;
   s.slice.history.push({ day: 4, playerId: human.id, money: 0, assets: 0, cardsPlayed: 0, lines: [`${human.name} 使用 翻修 → ${name}，升到 2 级`] });
   const html = sliceResults(s);
-  assert.match(html, /实收 0 次/, '应为 0 次');
-  assert.match(html, /0 次踩到/, '必须明说一次也没踩到');
-  assert.match(html, /账面回本没兑现/, '必须说账面数字未兑现');
-  assert.equal(/[1-9]\d* 回合回本/.test(html), false, '未兑现时不该再出现回本回合数');
+  assert.match(html, /这一步没花钱；被踩 0 次，没收到租金/);
+  assert.doesNotMatch(html, /已回本|账面回本没兑现|回合回本/);
 });
 
 test('付费加盖：实收不足花费时不能说已回本', () => {
@@ -92,5 +91,5 @@ test('只统计人类玩家自己升级的店（不把对手的算进来）', ()
   const other = s.players.find(p => p.controller !== 'human');
   s.slice.history.push({ day: 4, playerId: other.id, money: 0, assets: 0, cardsPlayed: 0, lines: [`${other.name} 使用 翻修 → 东巷小店，升到 2 级`] });
   const html = sliceResults(s);
-  assert.equal(/你升级过的店/.test(html), false, `对手升级不该让人类段落出现：${html}`);
+  assert.equal(/升级后的租金与付费回本/.test(html), false, `对手升级不该让人类段落出现：${html}`);
 });
