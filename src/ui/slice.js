@@ -1334,10 +1334,16 @@ export function rentGapLine(state, human, { compact = false } = {}) {
 
 // 面板标题行的徽标：只多一个短句，且它是**第一行**（360×640 下这条带只有约 16px 高）。
 // 差额与结算页那句出自同一个 rentGapSummary，所以两边不可能各报一个数（#4423 要的就是这个等式）。
+//
+// #4476：原来写「少收 6,400」—— 盲读的人（docs/evidence/receipt-4423/blind-4457-read.md）
+// 读到的是「我的收入少了，但少了哪条街、少的是租金还是别的，屏上没给」。
+// 所以徽标带上指称物：一笔时写店名（短屏最窄处也放得下），多笔时写「N 笔租」。
+// 只加指称物，不加金额、不加原因 —— 原因仍只在结算页那三句里，一个数字仍然只出现一次。
 function panelGapBadge(state, human) {
   const sum = rentGapSummary(state, human?.name);
   if (!sum.hits) return '';
-  return `<b class="gap-badge" data-rent-gap="${sum.gap}" title="应收减实到，百分点在结算页">少收 ${money(sum.gap)}</b>`;
+  const short = sum.hits === 1 ? sum.rows[0].plot : `${sum.hits} 笔租`;
+  return `<b class="gap-badge" data-rent-gap="${sum.gap}" data-rent-gap-plot="${sum.hits === 1 ? sum.rows[0].plot : ''}" title="应收减实到，百分点在结算页">少收 ${money(sum.gap)} · ${short}</b>`;
 }
 
 // 我自己停在某间店旁边几次。引擎里这一步只问「要不要加盖」，从不收租 ——

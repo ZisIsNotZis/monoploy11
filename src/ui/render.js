@@ -1236,12 +1236,35 @@ function renderChoice(el, state, p, actions) {
   }
 }
 
+// #4476：轮到玩家时，账本停在哪一行。
+// 每张「轮到你了」的屏只落位一次（key = 天 + 座位）。用 WeakMap 而不是模块级变量：
+// 每个元素各自记住自己落过哪一回合，测试里换一个假 element 就是干净的一份。
+const parkedTurn = new WeakMap();
+
 function renderLog(el, state) {
   // 3962 review：之前每次重绘都无条件 `scrollTop = scrollHeight`。窄屏账本只有 28px，
   // 玩家刚往上翻一行，对手走一步就把他拽回底部 —— 实观「四次拖动只滚 15px」。
   // 现在只在玩家本来就停在底部时才跟随新行；他自己往上翻时保持原位。
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 2;
   el.innerHTML = state.log.slice(-120).map(l => `<li>D${l.day} ${l.text}</li>`).join('');
+  // #4476：轮到玩家时，账本停在**最新一行**。
+  // 缺陷（360×640 普通入口实测，take/seed 8）：标题行写「少收 6,400」的 20 个可见帧里，
+  // #log 的 scrollTop 一律是 31、离底部还有 2,533–3,037px，可见的只有列表**头部**的第 1–3 行，
+  // 而那三行属于第 5–7 天；差额那三行（第 12 天，第 116–119 项）在 28px 的窗口里一条都不在。
+  // 于是屏幕上唯一「应付/付不出/实付」都不出现 —— 差额没有任何可见邻居。
+  // 为什么必须带一次性 key：不能退回到「每次重绘都追底」（那正是 3962 修掉的），
+  // 也不能在玩家自己回合里把他翻上去的手拽回来。只在**进入这一回合后的第一次能滚的渲染**落位。
+  // 为什么要在 clientHeight>0 时才认这一回合：窄屏补给/决策屏会把 #log 设成 display:none
+  // （styles.css 的 `#side:has(#hand.choice) > #log`），那一刻写 scrollTop 会被浏览器丢掉，
+  // 等它再可见就停在旧位置 —— 上面那 31px 正是这么留下的。所以看不到就不算落过位。
+  const p = current(state);
+  const mine = !state.over && p?.controller === 'human';
+  const key = `${state.day}:${state.turn}:${state.order?.[state.turn]}`;
+  if (mine && el.clientHeight > 0 && parkedTurn.get(el) !== key) {
+    parkedTurn.set(el, key);
+    el.scrollTop = el.scrollHeight;
+    return;
+  }
   if (atBottom) el.scrollTop = el.scrollHeight;
 }
 

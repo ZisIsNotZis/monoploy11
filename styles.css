@@ -193,7 +193,17 @@ button { font: inherit; }
 .card .art { width: 100%; height: 100%; border-radius: 3px; background: repeating-linear-gradient(135deg, #2a303a 0 6px, #242a33 6px 12px); display: flex; align-items: center; justify-content: center; color: #8a93a3; font-size: 26px; }
 
 
-#log { margin: 4px 0 0; padding-left: 14px; color: var(--muted); font-size: 10px; max-height: 120px; overflow: auto; flex: 0 0 auto; }
+#log { margin: 4px 0 0; padding-left: 2.5em; color: var(--muted); font-size: 10px; max-height: 120px; overflow: auto; flex: 0 0 auto; }
+/* #4476：`padding-left` 从 14px 改成 2.5em（10px 字号下 = 25px）。
+   账本最多渲 120 行（render.js 的 slice(-120)），所以序号最宽是「120.」。
+   360×640 实测（support/receipt-4476/marker.mjs）：12px 字号下「120.」宽 23.8px，
+   而列表标记画在 content box 左侧的 padding 区里，`overflow:auto` 会把它裁掉 ——
+   14px 只能装下「99.」，「119.」被裁成「9.」、「120.」被裁成「0.」，读起来是另一个行号。
+   这个裁剪在旧臂上一直存在（两臂量到同一个 23.8 / 14），但旧臂永远停在列表头部、只见「1.–3.」，
+   所以没人看见；#4476 让账本停在最新一行之后，三位序号才第一次出现在玩家眼前。
+   为什么用 em 而不是 px：同一份样式里 #log 还有 12px（slice 模式）与 17px（可读性变体）两档，
+   固定 px 只在量过的那一档成立，17px 下「120.」约 33.7px 会再次被裁。em 跟着字号走，三档同一比例。
+   只动左侧留白，不动高、字号、行数上限。 */
 
 /* 棋盘 */
 .cell {
