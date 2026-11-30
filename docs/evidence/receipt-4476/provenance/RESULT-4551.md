@@ -1,7 +1,12 @@
 # #4551 · 回执现在会说出自己是哪棵树拍的
 
-**已实施、已推。** 远端 `master`：`0417eca` → `9f032a9` → **`4b4cc87`**，两次 fast-forward，未 force。
+**已实施、已推。** 全部是 fast-forward，未 force。远端 `master` 的链：
+`0417eca` → `9f032a9` → `4b4cc87` → `9ddb67c` →（本段修正）……
 （`b52573f`→`ce62302`→`0417eca` 是上一片 #4536 的三步。）
+
+**这份文件不声称自己是远端 HEAD**：每改一次这段话就会多一个提交，
+「HEAD = 某个写死在本文件里的哈希」永远会过期。要当前 HEAD 就读
+`git ls-remote origin refs/heads/master`，见第九节的原文。
 
 注：下面第五节那次「干净导出」跑在 `9f032a9` 上，那个提交**不含本文件**；本文件只是把它写下来，
 没有改任何量具或读数。
@@ -117,7 +122,9 @@ cd /tmp/clean4551final && node --test --test-concurrency=1 test/receipt-source.t
 
 - 推前：`0417eca8c6121822bfc952a80b2aa583b9ff7559	refs/heads/master`
 - 第一次推后：`9f032a9c423c821cdc40770bf82b581f1e5f50fc	refs/heads/master`
-- 第二次推前同上；第二次推后：`4b4cc8738c7054e238ec8c137b571d26309cd536	refs/heads/master`
+- 第二次推后：`4b4cc8738c7054e238ec8c137b571d26309cd536	refs/heads/master`
+- 第三次推前 `4b4cc87…`，推后：`9ddb67c17c1b0f548beb961ac45fa39c9e92b3e5	refs/heads/master`
+- 第四次（把这段改成本文）推前 `9ddb67c…`，推后见 `git ls-remote`（不再抄进来，理由同上）
 
 ## 十、留下的
 
