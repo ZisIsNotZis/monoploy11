@@ -1,5 +1,5 @@
 import { TUNING } from '../data/tuning.js';
-import { mapRentMultiplier, mapShopMultiplier } from './map-runtime.js';
+import { mapRentMultiplier, mapShopMultiplier, volcanoClosure } from './map-runtime.js';
 
 export const teamOf = (p) => p.team;
 
@@ -32,7 +32,7 @@ export function rentFor(state, ref) {
   const plot = state.map.plots.find(p => p.id === cellId);
   if (!pr || !plot) return 0;
   if (!pr.ownerId) return 0;
-  if (pr.closed > 0) return 0;
+  if (pr.closed > 0 || volcanoClosure(state, cellId)) return 0;
   if (pr.big && (!pr.bigType || pr.bigType === 'park')) return 0;
   if (!pr.big && !(pr.level > 0)) return 0;
   const level = Math.max(1, pr.level);
@@ -49,7 +49,7 @@ export function rentDue(state, payer, id, commercialFace = 1) {
   const pr = state.properties[id];
   const owner = state.players.find(p => p.id === pr?.ownerId);
   const festival = state.map.mechanic?.id === 'festival';
-  if (!owner || owner.team === payer.team || (festival && pr.closed > 0) || pr.bigType === 'park' ||
+  if (!owner || owner.team === payer.team || volcanoClosure(state, id) || (festival && pr.closed > 0) || pr.bigType === 'park' ||
       ['财神', '恶魔', '土地公'].includes(payer.god)) return 0;
   let rent = rentFor(state, id);
   if (pr.bigType === 'commercial') {

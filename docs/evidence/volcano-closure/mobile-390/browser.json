@@ -1,0 +1,632 @@
+{
+  "entry": "/",
+  "seed": 2072,
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "days": {
+    "1": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜无主已建 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "2,10",
+        "balances": [
+          "现 100k 存 100k",
+          "现 100k 存 100k"
+        ],
+        "logs": [
+          "D1 —— 第 1 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        }
+      ]
+    },
+    "4": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "1,9",
+        "balances": [
+          "现 100k 存 100k",
+          "现 99k 存 60k"
+        ],
+        "logs": [
+          "D4 路面上随机出现了 merchant",
+          "D4 —— 第 4 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"2,8\"]",
+          "x": 60.50000190734863,
+          "y": 237.32500457763672,
+          "text": ""
+        },
+        {
+          "selector": "#choice [data-act=\"leave\"]",
+          "x": 103.0234375,
+          "y": 817.4765625,
+          "text": "取消"
+        }
+      ]
+    },
+    "5": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "3,5",
+        "balances": [
+          "现 94k 存 100k",
+          "现 115k 存 50k"
+        ],
+        "logs": [
+          "D5 —— 第 5 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"6,4\"]",
+          "x": 157.3000030517578,
+          "y": 140.52500915527344,
+          "text": ""
+        }
+      ]
+    },
+    "6": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "6,5",
+        "balances": [
+          "现 89k 存 100k",
+          "现 106k 存 50k"
+        ],
+        "logs": [
+          "D6 —— 第 6 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"6,4\"]",
+          "x": 157.3000030517578,
+          "y": 140.52500915527344,
+          "text": ""
+        },
+        {
+          "selector": "[data-dir-cell=\"5,2\"]",
+          "x": 133.10000610351562,
+          "y": 92.125,
+          "text": ""
+        }
+      ]
+    },
+    "7": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "6,2",
+        "balances": [
+          "现 89k 存 100k",
+          "现 98k 存 50k"
+        ],
+        "logs": [
+          "D7 路面上随机出现了 god：武神",
+          "D7 —— 第 7 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"5,2\"]",
+          "x": 133.10000610351562,
+          "y": 92.125,
+          "text": ""
+        },
+        {
+          "selector": "#choice [data-act=\"leave\"]",
+          "x": 103.0234375,
+          "y": 817.4765625,
+          "text": "取消"
+        }
+      ]
+    },
+    "8": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "2,4",
+        "balances": [
+          "现 107k 存 100k",
+          "现 112k 存 58k"
+        ],
+        "logs": [
+          "D8 路面上随机出现了 merchant",
+          "D8 —— 第 8 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"3,5\"]",
+          "x": 84.70000076293945,
+          "y": 164.72500610351562,
+          "text": ""
+        }
+      ]
+    },
+    "9": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "5,5",
+        "balances": [
+          "现 107k 存 100k",
+          "现 112k 存 58k"
+        ],
+        "logs": [
+          "D9 路面上随机出现了 god：恶魔",
+          "D9 —— 第 9 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"6,4\"]",
+          "x": 157.3000030517578,
+          "y": 140.52500915527344,
+          "text": ""
+        },
+        {
+          "selector": "[data-dir-cell=\"5,2\"]",
+          "x": 133.10000610351562,
+          "y": 92.125,
+          "text": ""
+        }
+      ]
+    },
+    "10": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "6,2",
+        "balances": [
+          "现 107k 存 100k",
+          "现 104k 存 58k"
+        ],
+        "logs": [
+          "D10 乐透开奖 19：无人中奖，奖池累计 400000；已买号码继续保留",
+          "D10 —— 第 10 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"5,2\"]",
+          "x": 133.10000610351562,
+          "y": 92.125,
+          "text": ""
+        },
+        {
+          "selector": "#choice [data-act=\"leave\"]",
+          "x": 103.0234375,
+          "y": 817.4765625,
+          "text": "取消"
+        }
+      ]
+    },
+    "11": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口",
+        "marker": null,
+        "position": "2,2",
+        "balances": [
+          "现 127k 存 100k",
+          "现 104k 存 58k"
+        ],
+        "logs": [
+          "D11 路面上随机出现了 roadblock",
+          "D11 —— 第 11 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        },
+        {
+          "selector": "#choice [data-act=\"buy\"]",
+          "x": 100.5,
+          "y": 812,
+          "text": "买下"
+        }
+      ]
+    },
+    "12": {
+      "before": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "2,3",
+        "balances": [
+          "现 89k 存 100k",
+          "现 104k 存 88k"
+        ],
+        "logs": [
+          "D12 地图：火山喷发，西北商会 第 12–16 天停业，不收租；第 17 天恢复",
+          "D12 路面上随机出现了 god：穷神",
+          "D12 —— 第 12 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"3,5\"]",
+          "x": 84.70000076293945,
+          "y": 164.72500610351562,
+          "text": ""
+        }
+      ],
+      "after": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "4,5",
+        "balances": [
+          "现 102k 存 100k",
+          "现 104k 存 88k"
+        ],
+        "logs": [
+          "D12 地图：火山喷发，西北商会 第 12–16 天停业，不收租；第 17 天恢复",
+          "D12 路面上随机出现了 god：穷神",
+          "D12 —— 第 12 天 · 孙小美 的回合 ——",
+          "D12 孙小美 掷出 4 点",
+          "D12 孙小美 在金钱格获得 13000",
+          "D12 孙小美 停在 路",
+          "D12 孙小美 向 阿土伯 支付租金 0（西北商会 · 火山停业，第 17 天恢复）",
+          "D12 —— 第 12 天 · 阿土伯 的回合 ——"
+        ]
+      }
+    },
+    "13": {
+      "before": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "4,5",
+        "balances": [
+          "现 102k 存 100k",
+          "现 120k 存 88k"
+        ],
+        "logs": [
+          "D13 路面上随机出现了 trap",
+          "D13 —— 第 13 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"6,4\"]",
+          "x": 157.3000030517578,
+          "y": 140.52500915527344,
+          "text": ""
+        }
+      ]
+    },
+    "14": {
+      "before": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "6,3",
+        "balances": [
+          "现 102k 存 100k",
+          "现 120k 存 88k"
+        ],
+        "logs": [
+          "D14 —— 第 14 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        },
+        {
+          "selector": "[data-dir-cell=\"5,2\"]",
+          "x": 133.10000610351562,
+          "y": 92.125,
+          "text": ""
+        },
+        {
+          "selector": "#choice [data-act=\"leave\"]",
+          "x": 103.0234375,
+          "y": 817.2421875,
+          "text": "取消"
+        },
+        {
+          "selector": "#choice [data-act=\"leave\"]",
+          "x": 103.0234375,
+          "y": 817.2421875,
+          "text": "取消"
+        },
+        {
+          "selector": "#choice [data-act=\"buy\"]",
+          "x": 100.5,
+          "y": 812,
+          "text": "买下"
+        }
+      ]
+    },
+    "15": {
+      "before": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 45,000｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "4,2",
+        "balances": [
+          "现 90k 存 100k",
+          "现 85k 存 88k"
+        ],
+        "logs": [
+          "D15 路面上随机出现了 beggar",
+          "D15 —— 第 15 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        }
+      ]
+    },
+    "16": {
+      "before": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "2,4",
+        "balances": [
+          "现 110k 存 100k",
+          "现 77k 存 90k"
+        ],
+        "logs": [
+          "D16 物价指数上涨到 1.10",
+          "D16 —— 第 16 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        }
+      ],
+      "after": {
+        "pill": "西北商会停业免租 · 第 17 天恢复",
+        "visible": true,
+        "highlighted": true,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口｜火山停业免租 · 第 17 天恢复",
+        "marker": "火山停业免租 · 第 17 天恢复",
+        "position": "3,5",
+        "balances": [
+          "现 110k 存 100k",
+          "现 77k 存 90k"
+        ],
+        "logs": [
+          "D16 物价指数上涨到 1.10",
+          "D16 —— 第 16 天 · 孙小美 的回合 ——",
+          "D16 孙小美 掷出 2 点",
+          "D16 孙小美 停在 路",
+          "D16 孙小美 向 阿土伯 支付租金 0（西北商会 · 火山停业，第 17 天恢复）",
+          "D16 —— 第 16 天 · 阿土伯 的回合 ——"
+        ]
+      }
+    },
+    "17": {
+      "before": {
+        "pill": "西北商会 · 火山停业已解除",
+        "visible": true,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口",
+        "marker": null,
+        "position": "3,5",
+        "balances": [
+          "现 110k 存 100k",
+          "现 66k 存 90k"
+        ],
+        "logs": [
+          "D17 地图：西北商会 火山停业解除（第 17 天）",
+          "D17 —— 第 17 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 743.8671875,
+          "text": "1 骰"
+        }
+      ],
+      "after": {
+        "pill": "西北商会 · 火山停业已解除",
+        "visible": true,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口",
+        "marker": null,
+        "position": "4,5",
+        "balances": [
+          "现 103k 存 100k",
+          "现 66k 存 96k"
+        ],
+        "logs": [
+          "D17 地图：西北商会 火山停业解除（第 17 天）",
+          "D17 —— 第 17 天 · 孙小美 的回合 ——",
+          "D17 孙小美 掷出 1 点",
+          "D17 孙小美 停在 路",
+          "D17 孙小美 向 阿土伯 支付租金 6600（西北商会 · 恢复收租）",
+          "D17 —— 第 17 天 · 阿土伯 的回合 ——"
+        ]
+      }
+    },
+    "18": {
+      "before": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口",
+        "marker": null,
+        "position": "4,5",
+        "balances": [
+          "现 103k 存 100k",
+          "现 58k 存 96k"
+        ],
+        "logs": [
+          "D18 —— 第 18 天 · 孙小美 的回合 ——"
+        ]
+      },
+      "taps": [
+        {
+          "selector": "[data-roll=\"1\"]",
+          "x": 344.5703125,
+          "y": 733.8359375,
+          "text": "1 骰"
+        }
+      ],
+      "after": {
+        "pill": null,
+        "visible": false,
+        "highlighted": false,
+        "plot": "西北商会（商业中心）｜阿土伯 Lv.2｜标价 49,500｜6 个入口",
+        "marker": null,
+        "position": "6,6",
+        "balances": [
+          "现 103k 存 100k",
+          "现 58k 存 96k"
+        ],
+        "logs": [
+          "D18 —— 第 18 天 · 孙小美 的回合 ——",
+          "D18 孙小美 掷出 3 点",
+          "D18 孙小美 停在 路",
+          "D18 —— 第 18 天 · 阿土伯 的回合 ——"
+        ]
+      }
+    }
+  },
+  "errors": [],
+  "setup": {
+    "map": "volcano",
+    "seed": 2072,
+    "testCards": false,
+    "seats": [
+      [
+        "char:sunxiaomei",
+        "human"
+      ],
+      [
+        "char:atubo",
+        "ai"
+      ]
+    ]
+  }
+}

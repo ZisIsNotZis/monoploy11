@@ -660,6 +660,9 @@ button { font: inherit; }
 .zone { position: absolute; z-index: 0; pointer-events: none; border-radius: 14px; background: var(--zone-color); }
 .festival-zone { background: #d7aa382b; border: 2px dashed #e0bd65; }
 .festival-pill { color: #f6d98d; }
+.volcano-pill { color: #ffcca9; }
+.prop.volcano-closed { box-shadow: inset 0 0 0 3px #ffaf77; }
+.prop .mark.volcano-stop { font-size: 13px; background: #ffaf77; color: #282019; }
 .festival-rent-mark { position: absolute; top: 1px; right: 1px; padding: 1px 4px; border-radius: 3px; background: #f5cf70; color: #252010; font-size: 13px; line-height: 1.2; }
 .festival-route + .festival-route { margin-top: 6px; }
 

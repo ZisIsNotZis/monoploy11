@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { MAP_LIST, MAPS } from '../src/data/maps/index.js';
 import { validateMap } from '../src/engine/board-v2.js';
 import { createGame, current } from '../src/engine/game.js';
-import { tickMap, mapRentMultiplier, mapShopMultiplier, mapExtraSteps } from '../src/engine/map-runtime.js';
-import { rentFor } from '../src/engine/economy.js';
+import { tickMap, mapRentMultiplier, mapShopMultiplier, mapExtraSteps, volcanoClosure } from '../src/engine/map-runtime.js';
+import { rentFor, rentDue } from '../src/engine/economy.js';
 
 test('product map list has 12 maps and all validate', () => {
   assert.equal(MAP_LIST.length, 12);
@@ -54,11 +54,46 @@ test('angel increases hand limit and volcano closes a rentable plot', () => {
   volcano.properties[id] = { ownerId: p.id, level: 1, street: 'A', big: true, bigType: 'commercial', closed: 0, inflate: 0, price: 45_000 };
   p.properties.push(id);
   assert.ok(rentFor(volcano, id) > 0);
-  volcano.day = 12;
-  tickMap(volcano);
-  const buried = Object.values(volcano.properties).filter(x => x.closed > 0).length;
-  assert.ok(buried > 0);
-  assert.equal(rentFor(volcano, id), 0);
+  const visitor = volcano.players.find(q => q.team !== p.team);
+  const openRent = rentDue(volcano, visitor, id, 6);
+  assert.ok(openRent > 0);
+  for (let day = 12; day <= 18; day++) {
+    volcano.day = day;
+    tickMap(volcano);
+    assert.equal(volcanoClosure(volcano, id)?.reopensOn ?? null, day <= 16 ? 17 : null);
+    assert.equal(rentDue(volcano, visitor, id, 6), day <= 16 ? 0 : openRent);
+    assert.equal(rentFor(volcano, id) > 0, day > 16);
+  }
+  assert.equal(volcano.log.filter(({ text }) => text.includes('火山停业解除')).length, 1);
+});
+
+test('volcanic closure suppresses the actual commercial draw and hotel stay until reopening', async () => {
+  const { groundPhase } = await import('../src/engine/flow.js');
+  const s = createGame({ seed: 906, mapId: 'volcano', startingCards: 0 });
+  const [visitor, owner] = s.players;
+  visitor.position = '22,5';
+  delete s.placements[visitor.position];
+  const id = 'plot_b2';
+  const pr = s.properties[id];
+  pr.ownerId = owner.id;
+  pr.bigType = 'commercial';
+  owner.properties.push(id);
+  s.day = 12;
+  tickMap(s);
+  assert.equal(volcanoClosure(s,id)?.reopensOn,17);
+  let draws = 0;
+  s.rng.int = () => { draws++; return 0; };
+  const balance = visitor.cash + visitor.deposit;
+  const ui = { ask: async () => false };
+  await groundPhase(s,visitor,ui);
+  pr.bigType = 'hotel';
+  await groundPhase(s,visitor,ui);
+  assert.deepEqual([draws,visitor.skipTurns,visitor.cash+visitor.deposit], [0,0,balance]);
+  s.day = 17;
+  tickMap(s);
+  await groundPhase(s,visitor,ui);
+  assert.equal(visitor.skipTurns,2);
+  assert.ok(visitor.cash+visitor.deposit < balance);
 });
 
 test('all 12 maps can finish an AI game on a fixed seed', async () => {

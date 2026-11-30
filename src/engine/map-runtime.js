@@ -50,8 +50,25 @@ function expireEdges(state) {
   for (const [k, until] of rt.closed) if (until <= state.day) rt.closed.delete(k);
 }
 
+export function volcanoClosure(state, plotId) {
+  const eruption = state.map.runtime?.eruption;
+  return eruption && eruption.plotId === plotId && state.day < eruption.reopensOn ? eruption : null;
+}
+
 export function activeFestivalZone(map) {
   return map.mechanic?.id === 'festival' ? map.zones?.find(z => z.id === map.runtime?.zone) : undefined;
+}
+
+const SEASON_RATES = [
+  { rent: 1, shop: 1 },
+  { rent: 1.15, shop: 0.9 },
+  { rent: 0.95, shop: 1.1 },
+  { rent: 1.25, shop: 0.85 },
+];
+
+export function activeSeasonRates(map) {
+  if (map.mechanic?.id !== 'season') return null;
+  return SEASON_RATES[map.runtime?.season ?? 0];
 }
 
 export function mapRentMultiplier(state, pr) {
@@ -65,7 +82,7 @@ export function mapRentMultiplier(state, pr) {
     const x = plot.cells[0].x, y = plot.cells[0].y;
     return x >= zone.x && x < zone.x + zone.w && y >= zone.y && y < zone.y + zone.h ? m.rentBonus : 1;
   }
-  if (m.id === 'season') return [1, 1.15, 0.95, 1.25][state.map.runtime?.season ?? 0];
+  if (m.id === 'season') return activeSeasonRates(state.map).rent;
   return 1;
 }
 
@@ -73,7 +90,7 @@ export function mapShopMultiplier(state) {
   const m = state.map.mechanic;
   if (!m) return 1;
   if (m.id === 'night') return state.day % 2 ? 0.9 : 1.15;
-  if (m.id === 'season') return [1, 0.9, 1.1, 0.85][state.map.runtime?.season ?? 0];
+  if (m.id === 'season') return activeSeasonRates(state.map).shop;
   return 1;
 }
 
@@ -133,10 +150,22 @@ export function tickMap(state) {
   }
   if (m.id === 'music') rt.beat = state.day % m.beatEvery === 0 ? 1 : 0;
   if (m.id === 'season') rt.season = Math.floor((state.day - 1) / m.seasonEvery) % 4;
-  if (m.id === 'volcano' && state.day % m.eruptEvery === 0) {
-    const owned = Object.entries(state.properties).filter(([, pr]) => pr.ownerId && pr.level > 0);
-    const pick = owned.length ? state.rng.pick(owned) : null;
-    if (pick) { const [id, pr] = pick; pr.closed = Math.max(pr.closed ?? 0, 5); log(state, `地图：火山喷发，${id} 被埋，停业 5 天`); }
+  if (m.id === 'volcano') {
+    if (rt.eruption?.reopensOn === state.day) {
+      log(state, `地图：${rt.eruption.name} 火山停业解除（第 ${state.day} 天）`);
+    }
+    if (state.day % m.eruptEvery !== 0) return;
+    const owned = Object.entries(state.properties).filter(([id, pr]) =>
+      pr.ownerId && pr.level > 0 && state.map.plots.some(plot => plot.id === id));
+    if (!owned.length) return;
+    const [plotId] = state.rng.pick(owned);
+    const plot = state.map.plots.find(p => p.id === plotId);
+    const { x, y } = plot.cells[0];
+    const name = plot.name ?? `${plot.street} 街地产（${x},${y}）`;
+    // Exclusive reopen date: eruption day itself counts; daily card timers are independent.
+    const reopensOn = state.day + m.closureDays;
+    rt.eruption = { plotId, name, reopensOn };
+    log(state, `地图：火山喷发，${name} 第 ${state.day}–${reopensOn - 1} 天停业，不收租；第 ${reopensOn} 天恢复`);
   }
 }
 

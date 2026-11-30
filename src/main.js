@@ -1,7 +1,8 @@
 import { startSession, runGame } from './engine/flow.js';
-import { render } from './ui/render.js?v=158';
+import { render } from './ui/render.js?v=159';
 import { CHARACTERS } from './data/characters.js';
 import { BOSSES } from './data/bosses.js';
+import { SEASON } from './data/maps/variants.js';
 import { reachableWithin } from './engine/board-v2.js';
 import { CARD_DEFS, teamColor } from './engine/game.js';
 import { aiAnswer } from './engine/ai.js';
@@ -564,6 +565,16 @@ function readOperate() {
   if (!box) return fromUrl;
   // 初值由进场时的 qs 拨过去（见文件末尾的 qs 分支）；之后勾选框就是玩家那一刻的选择。
   return box.checked ? (fromUrl || parseOperateParam('1')) : 0;
+}
+const mapSelector = $('#map');
+const seasonRule = $('#season-rule');
+if (seasonRule) {
+  const showSeasonRule = () => {
+    seasonRule.hidden = mapSelector.value !== SEASON.id;
+    seasonRule.textContent = seasonRule.hidden ? '' : `${SEASON.name}：${SEASON.intro}`;
+  };
+  mapSelector.addEventListener('change', showSeasonRule);
+  showSeasonRule();
 }
 $('#count').onchange = renderSetupRows;
 $('#start').onclick = startGame;

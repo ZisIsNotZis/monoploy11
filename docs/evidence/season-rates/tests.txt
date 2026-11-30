@@ -1,0 +1,21 @@
+✔ festival activates the northwest on opening day and rotates daily (2.702678ms)
+✔ festival quotes payer-specific hotel rent, but not for a passage, waived rent, or an uncertain landing (1.858541ms)
+✔ commercial forecast consumes no RNG and the real charge is in range; closed hotel/commerce do not penalize a visitor (1.393063ms)
+✔ 每条封闭的实际天数 = 日志里宣告的天数（不夜天 / 雪国 / 云上庭院 / 水乡 / 机械迷宫） (3.63056ms)
+✔ 宵禁会重新开放：关的是偶数天，奇数天那条路是通的 (0.872321ms)
+✔ 日志与判定说的是同一件事：关着的那几天，日志里那天确实有一条封闭记录 (1.094659ms)
+✔ product map list has 12 maps and all validate (3.084383ms)
+✔ every product map can create a game and has a runtime (5.512139ms)
+✔ grand hotel keeps 12 entrances and four 6-entrance corners (0.250895ms)
+✔ map mechanics alter rent, shop and movement without map-id branches (1.871636ms)
+✔ angel increases hand limit and volcano closes a rentable plot (0.9901ms)
+✔ all 12 maps can finish an AI game on a fixed seed (116.482866ms)
+✔ 锦绘时代 display terms match the existing rates at every season boundary (1.094139ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 259.135727

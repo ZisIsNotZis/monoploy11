@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monopoly 11</title>
-<link rel="stylesheet" href="./styles.css?v=158">
+<link rel="stylesheet" href="./styles.css?v=159">
 </head>
 <body>
 <div id="setup">
@@ -29,9 +29,10 @@
   </section>
   <details class="advanced-setup"><summary>完整模式与自定义设置</summary>
   <p class="hint" id="mapGuide">推荐先试 <strong>不夜天</strong>：偶数天封两段路，租金和商店价格按奇偶日变化；或试 <strong>音乐之都</strong>：第 4、8、12…天移动多走一步。<br>大酒店仍是默认地图；其他地图保留可选，本轮未做同样的实玩复核。</p>
+  <p class="hint" id="season-rule" role="status" hidden></p>
   <div class="setup-grid">
     <label>人数 <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
-    <label>地图 <select id="map" aria-describedby="mapGuide">
+    <label>地图 <select id="map" aria-describedby="mapGuide season-rule">
       <optgroup label="推荐体验">
         <option value="night">不夜天</option>
         <option value="music">音乐之都</option>
@@ -100,6 +101,6 @@
   </aside>
 </main>
 
-<script type="module" src="./src/main.js?v=158"></script>
+<script type="module" src="./src/main.js?v=159"></script>
 </body>
 </html>

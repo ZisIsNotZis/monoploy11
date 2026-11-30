@@ -1,0 +1,24 @@
+{
+  "before": {
+    "day": 11,
+    "pos": "23,5",
+    "plot": "plot_b2",
+    "cashBefore": 70000,
+    "cashAfter": 47920,
+    "rentFactor": 1.15,
+    "withoutSeason": 19200,
+    "charged": 22080,
+    "log": "孙小美 向 糖糖 支付租金 22080"
+  },
+  "after": {
+    "day": 11,
+    "pos": "23,5",
+    "plot": "plot_b2",
+    "cashBefore": 70000,
+    "cashAfter": 47920,
+    "rentFactor": 1.15,
+    "withoutSeason": 19200,
+    "charged": 22080,
+    "log": "孙小美 向 糖糖 支付租金 22080"
+  }
+}

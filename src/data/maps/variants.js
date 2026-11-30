@@ -111,17 +111,17 @@ export const MUSIC = variant(GRAND_HOTEL, {
 
 export const SEASON = variant(GRAND_HOTEL, {
   id: 'season', name: '锦绘时代',
-  intro: '每 10 天换季，名所街区和商店折扣一起变化。',
+  intro: '第 11、21、31、41…天换季。当前倍率见棋盘旁：常规租金在停下时结算，买卡以购买按钮报价为准。',
   initial: baseInitial,
   mechanic: { id: 'season', seasonEvery: 10 },
 });
 
 export const VOLCANO = variant(GRAND_HOTEL, {
   id: 'volcano', name: '火山古迹',
-  intro: '每 12 天喷发，随机埋掉一栋已建成的店，它 5 天不收租。',
+  intro: '每 12 天喷发，随机让一处已建地产停业。含喷发当天停业 5 天，第 6 天恢复收租。',
   surface: n => (n.id === '12,7' || n.id === '13,7' || n.id === '14,7' || n.id === '12,11' || n.id === '13,11' || n.id === '14,11') ? 'lava' : null,
   initial: baseInitial,
-  mechanic: { id: 'volcano', eruptEvery: 12, buryLevels: 1 },
+  mechanic: { id: 'volcano', eruptEvery: 12, closureDays: 5 },
   zones: [{ id: 'lava', x: 10, y: 6, w: 7, h: 7, color: 'rgba(140,60,40,.14)' }],
 });
 

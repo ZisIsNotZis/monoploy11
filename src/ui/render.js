@@ -2,7 +2,7 @@ import { TUNING } from '../data/tuning.js';
 import { CHARACTER_BY_ID } from '../data/characters.js';
 import { CARD_DEFS, current, PASSIVE } from '../engine/game.js?v=150';
 import { assetsOf, buyPrice, acquisitionPrice, rentFor, shopPrice } from '../engine/economy.js';
-import { activeFestivalZone, mapRentMultiplier } from '../engine/map-runtime.js';
+import { activeFestivalZone, activeSeasonRates, mapRentMultiplier, volcanoClosure } from '../engine/map-runtime.js';
 import { festivalRouteQuote } from '../engine/festival-preview.js';
 import { isPlatformActive } from '../engine/board-v2.js';
 import { CARD_DESC } from '../data/card-desc.js';
@@ -91,6 +91,23 @@ function occHelp(state, kind, name) {
   return `${OCC_HELP[kind] ?? ''}${kind === 'god' ? '：' + name : ''}`;
 }
 
+function volcanoPill(state) {
+  const eruption = state.map.runtime?.eruption;
+  if (!eruption || state.day > eruption.reopensOn) return '';
+  const text = state.day < eruption.reopensOn
+    ? `${eruption.name}停业免租 · 第 ${eruption.reopensOn} 天恢复`
+    : `${eruption.name} · 火山停业已解除`;
+  return `<span class="pill volcano-pill">${text}</span>`;
+}
+
+function seasonStatus(state) {
+  const rates = activeSeasonRates(state.map);
+  if (!rates) return '';
+  const every = state.map.mechanic.seasonEvery;
+  const next = (Math.floor((state.day - 1) / every) + 1) * every + 1;
+  return `<span class="pill" id="season-now">锦绘时代 · 常规租金 ×${rates.rent} · 买卡 ×${rates.shop}${next <= state.config.dayLimit ? ` · 第 ${next} 天换季` : ''}</span>`;
+}
+
 export function render(root, state, actions, opts = {}) {
   const p = current(state);
   const center = state.map.plots.find(x => x.name === '中央大酒店');
@@ -103,6 +120,8 @@ export function render(root, state, actions, opts = {}) {
     <span class="pill">物价 ${state.priceIndex.toFixed(2)}</span>
     ${center ? `<span class="pill center-pill" title="${centerOwner ? centerOwner.name : '无主'}｜Lv.${centerPr?.level ?? 0}｜${state.map.nodes.filter(n => n.adjacentPlots?.includes(center.id)).length} 个入口｜${(centerPr?.price ?? 0).toLocaleString()}">中心 ${centerOwner?.name ?? '无主'} Lv.${centerPr?.level ?? 0}</span>` : ''}
     ${festival ? `<span class="pill festival-pill">狂欢区：${festival.name} · 租金 ×2</span>` : ''}
+    ${volcanoPill(state)}
+    ${seasonStatus(state)}
     <span class="grow"></span>
     ${state.slice?`<span class="pill">${state.pending?.type === 'direction' ? `<span class="map-hint-default">街角生意 · 每回合两张卡</span>${stepCue}<span class="map-hint-cue">直接点地图上高亮的路面</span>` : '街角生意 · 每回合两张卡'}</span>`:`<button data-stock="1" ${state.phase === 'action' && !state.pending ? '' : 'disabled'}>股票</button>`}`;
   const stockButton=root.system.querySelector('[data-stock]'); if(stockButton) stockButton.onclick = () => actions.openStock();
@@ -215,7 +234,9 @@ function renderBoard(el, state, currentP, actions) {
     const frontage = state.map.nodes.filter(n => n.adjacentPlots?.includes(plot.id)).length;
     const status = owner ? `${owner.name} Lv.${pr.level}` : (pr?.level > 0 ? `无主已建 Lv.${pr.level}` : '无主空地');
     const festivalRent = festival && owner && mapRentMultiplier(state, { id: plot.id }) > 1 && rentFor(state, plot.id) > 0;
-    const title = `${name}${pr?.bigType ? `（${BIG_NAME[pr.bigType]}）` : ''}｜${status}｜标价 ${buyPrice(state, plot.id).toLocaleString()}${frontage ? `｜${frontage} 个入口` : ''}${festivalRent ? '｜狂欢区租金 ×2' : ''}`;
+    const volcanic = volcanoClosure(state, plot.id);
+    const reopen = volcanic ? `火山停业免租 · 第 ${volcanic.reopensOn} 天恢复` : '';
+    const title = `${name}${pr?.bigType ? `（${BIG_NAME[pr.bigType]}）` : ''}｜${status}｜标价 ${buyPrice(state, plot.id).toLocaleString()}${frontage ? `｜${frontage} 个入口` : ''}${festivalRent ? '｜狂欢区租金 ×2' : ''}${reopen ? `｜${reopen}` : ''}`;
     const pickPlot = state.mapPick?.plot && !state.mapPick.quoteId;
     const filter = state.mapPick?.filter;
     const filterPlayer = state.players.find(q => q.id === state.mapPick?.playerId);
@@ -227,7 +248,8 @@ function renderBoard(el, state, currentP, actions) {
     }
     const pickClass = pickPlot && pickAllowed ? 'pick-target' : (pickPlot ? 'pick-blocked' : '');
     const marks = [
-      pr?.closed > 0 ? `<b class="mark stop">停${pr.closed}</b>` : '',
+      volcanic ? `<b class="mark stop volcano-stop" aria-label="${reopen}">停</b>` :
+        pr?.closed > 0 ? `<b class="mark stop">停${pr.closed}</b>` : '',
       pr?.inflate > 0 ? `<b class="mark inflate">涨${pr.inflate}</b>` : '',
     ].join('');
     // Only selectable shops show the rent estimate, never unowned plots or the bookstore.
@@ -238,7 +260,7 @@ function renderBoard(el, state, currentP, actions) {
       : owner ? (pr.closed ? '停租' : `租 ${money(rentFor(state, plot.id))}`)
       : `购 ${money(buyPrice(state, plot.id))}`;
     const level = plot.big ? '' : (pr?.level > 0 ? `<span class="lvp">${'•'.repeat(Math.min(5, pr.level))}</span>` : '');
-    return `<div class="prop ${plot.big ? 'bigprop' : ''} ${plot.name === '中央大酒店' ? 'grand' : ''} ${pr && !owner ? 'unowned' : ''} ${pickClass} ${pr ? (pr.level > 0 ? 'built' : 'empty-ground') : ''}" data-plot="${plot.id}"${state.mapPick?.quoteId === plot.id ? ' data-takeover-selected' : ''}${pickPlot && pickAllowed ? ` data-pick-plot="${plot.id}"` : ''} title="${title}"
+    return `<div class="prop ${plot.big ? 'bigprop' : ''} ${plot.name === '中央大酒店' ? 'grand' : ''} ${pr && !owner ? 'unowned' : ''} ${pickClass} ${pr ? (pr.level > 0 ? 'built' : 'empty-ground') : ''}${volcanic ? ' volcano-closed' : ''}" data-plot="${plot.id}"${state.mapPick?.quoteId === plot.id ? ' data-takeover-selected' : ''}${pickPlot && pickAllowed ? ` data-pick-plot="${plot.id}"` : ''} title="${title}"
       style="left:${x + 1}px;top:${y + 1}px;width:${w - 2}px;height:${h - 2}px;border-color:${owner?.color ?? '#3a404b'};background:${owner ? owner.color + '22' : '#181c22'}">
       <div class="picon">${glyphSvg}</div>${level}${marks}${festivalRent ? '<b class="festival-rent-mark" aria-label="狂欢区租金翻倍">×2</b>' : ''}${state.slice?`<span class="plot-caption">${name}<br>${owner?.name??'无主'}<br><b>${captionValue}</b></span>`:''}
     </div>`;

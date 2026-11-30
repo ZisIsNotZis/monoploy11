@@ -30,10 +30,10 @@
 
 ## 复跑
 
-从候选检出根目录运行（Node 22+；浏览器另需 Python 3 和离线 Chromium，必要时设 `CHROME` 指向可执行文件）。`BASELINE_CHECKOUT` 指向一个独立的 `1b2739b` 检出。
+从候选检出根目录运行（Node 22+；浏览器另需 Python 3 和离线 Chromium，必要时设 `CHROME` 指向可执行文件）。`BASELINE_CHECKOUT` 指向 `1b2739b` 检出；`FESTIVAL_CHECKOUT` 指向尚未修改火山的[公开狂欢节版](https://github.com/ZisIsNotZis/monoploy11/tree/042dc624454972d737dd7eeaa18ed2bd4d906b6f)。离线历史对照故意断言原火山边界；新规则从[火山古迹](../volcano-closure/README.md)复跑。
 
 ```sh
-node docs/evidence/festival-fork/replay.mjs "$BASELINE_CHECKOUT" .
+node docs/evidence/festival-fork/replay.mjs "$BASELINE_CHECKOUT" "$FESTIVAL_CHECKOUT"
 node support/festival-touch.mjs . .tmp/festival-360 360x640
 node support/festival-touch.mjs . .tmp/festival-390 390x844
 node support/festival-touch.mjs . .tmp/festival-wide 1120x840

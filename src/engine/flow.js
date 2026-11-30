@@ -2,7 +2,7 @@
 import { TUNING } from '../data/tuning.js';
 import { buildAdj, edgeUsable, isPlatformActive, nearestStable, pathWithin } from './board-v2.js';
 import { rentFor, buyPrice, buildCost, assetsOf, pay, log, rentDue, incomeBonus, cheapestBuyable, cheapestAcquirable, shopPrice } from './economy.js';
-import { tickMap, mapExtraSteps, activeFestivalZone, mapRentMultiplier } from './map-runtime.js';
+import { tickMap, mapExtraSteps, activeFestivalZone, mapRentMultiplier, volcanoClosure } from './map-runtime.js';
 import { SUPPLIES, SLICE_CARDS } from '../data/slice.js';
 import { poolShareLine, roundsLine, paybackAccount, seasonTerms, seasonLength, roundsToRecover } from './payback.js';
 import { sliceTargetIds } from './insight.js';
@@ -730,15 +730,19 @@ export async function groundPhase(state, p, ui) {
       continue;
     }
     if (pr.bigType === 'park' || p.god === '财神') continue;
-    const festivalOpen = state.map.mechanic?.id !== 'festival' || !pr.closed;
-    const commercialFace = pr.bigType === 'commercial' && festivalOpen ? 1 + state.rng.int(6) : 1;
+    const volcanic = volcanoClosure(state, id);
+    const specialOpen = !volcanic && (state.map.mechanic?.id !== 'festival' || !pr.closed);
+    const commercialFace = pr.bigType === 'commercial' && specialOpen ? 1 + state.rng.int(6) : 1;
     const rent = rentDue(state, p, id, commercialFace);
-    if (pr.bigType === 'hotel' && festivalOpen) p.skipTurns += 2;
+    if (pr.bigType === 'hotel' && specialOpen) p.skipTurns += 2;
     // #554 候选 A：把「为什么是这个数」写在金额旁，而不是另起一行。
     // 归因缺口（我 #542 自己找到的）：停业封租时 rent=0，旧文本只写「应付租金 0」，
     // 玩家看不出为什么白跑一趟。这里直接标停业，并标出付不起的情形。
     const rentWhy = state.slice
       ? `${pr.closed > 0 ? ' · 停业中，不计租' : pr.inflate > 0 ? ' · 旺季翻倍' : ''}${p.cash + p.deposit < rent ? ' · 现金不够，会破产' : ''}`
+      : volcanic ? `（${volcanic.name} · 火山停业，第 ${volcanic.reopensOn} 天恢复）`
+      : rent > 0 && state.map.runtime?.eruption?.plotId === id && state.map.runtime.eruption.reopensOn === state.day
+        ? `（${state.map.runtime.eruption.name} · 恢复收租）`
       : rent > 0 && activeFestivalZone(state.map) && mapRentMultiplier(state, { id }) > 1
         ? `（${plot.name ?? `${plot.street} 街地产`} · 狂欢区租金翻倍）` : '';
     log(state, `${p.name} 向 ${owner.name} ${state.slice ? '应付' : '支付'}租金 ${rent}${state.slice ? `（${plot.name}）` : ''}${rentWhy}`);
