@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { writeFileSync, rmSync, existsSync, mkdtempSync } from 'node:fs';
+import { writeFileSync, rmSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -109,9 +109,13 @@ for (const p of TARGETS) {
 test('哨兵存在时正向资源不受影响', async () => {
   const res = await get(port, '/index.html');
   assert.equal(res.status, 200);
-  // #3344：首页多了 #sliceOpening 一块容器，长度 5108 → 5165。
-  // 这条咬的是「哨兵文件存在时，正向资源照旧发得出去」，不是「首页不能改」。
-  assert.equal(res.body.length, 5165);
+  // #4579：这里原先钉的是 `res.body.length === 5165`（#3344 时的长度）。首页后来长到 6,721 B，
+  // 于是这条红在常数上，看起来像「哨兵把正向资源也拦了」—— 而它其实什么都没说。
+  // 这条要咬的是「哨兵文件存在时，正向资源照旧发出**盘上那份**」，所以直接比字节。
+  const disk = readFileSync(path.join(ROOT, 'index.html'));
+  assert.equal(res.body.length, disk.length,
+    `发出 ${res.body.length} B，盘上 ${disk.length} B —— 常数过期只会让这条失去分辨力，字节不等才是真问题`);
+  assert.ok(res.body.equals(disk), '发出的首页与盘上 index.html 不是同一份字节');
 });
 
 test('直接请求 /__invalid_path__ 也不该发出内容', async () => {

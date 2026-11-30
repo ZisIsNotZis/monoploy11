@@ -136,6 +136,16 @@
 14 个失败名在两侧**逐字相同**（`diff` 为空）。也就是说：本片没有新增任何红，
 那 14 条是本片之前就存在的（包括 `8001` 端口、文档链接闭包、字节封印等与本片无关的项）。
 
+> **2026-12-01 更正（#4579）。** ~~那 14 条……与本片无关的项。~~ 这句话错了，**就地改正，不删原文**。
+> 错因不是数错了，是**把「不是本片引入」当成了「不重要」** —— 这两件事之间没有推理关系。
+> 那 14 条里有一条（当时的 `not ok 526`，白名单与 import 图）是**产品缺陷**：
+> `src/main.js` 与 `src/ui/render.js` 静态 import 了 `engine/operate.js`、`engine/festival-preview.js`，
+> `SERVABLE_MODULES` 两条都没登记 ⇒ 8001（**对照臂的入口**）上两个 404 ⇒ **整页 JS 不执行**
+> （静态 HTML 6,736 B / JS 建的 setup 行 0；8000 是 19,841 B / 4 行 / 3 个起手选项）。
+> 也就是说这份回执记的「没新增红」成立，但「那 14 条都不重要」不成立，
+> 而其中一条让**项目主证据的一个臂根本跑不起来**。
+> 这批字的更正与修法见 [../RESULT-4579.md](../RESULT-4579.md)。
+
 **相关守卫单跑**（42 条全绿）：`log-window-neighbour` · `short-viewport-levers` ·
 `rent-gap-visibility` · `rent-gap` · `slice-log-budget` · `blocked-internal-dirs`。
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import http from 'node:http';
 import path from 'node:path';
@@ -120,18 +121,26 @@ test.after(() => {
 // 若有人把根路径也接进 ALIASES，或让 normalize 把 '/' 映射到对照页，
 // 现有测试全部照旧绿 —— 而人打开 8001 首页就会以为自己在玩对照版。
 // 这与 8000 泄漏是对称的陷阱：方向相反，后果一样（玩错版本而不自知）。
-// #3344：首页多了「开局」选择那块容器（#sliceOpening，一行 div），于是长度与指纹都变了。
-// 这两个常数咬的不是「首页不能改」，而是「8001 根路径发的是原版首页、不是对照页」。
-// 所以产品改了就更新它们 —— 不更新就没法分辨「我改了原版」与「路由退了」。
-const PLAIN_INDEX_FP = 'b09ba9e3403ab60d';
-const PLAIN_INDEX_LEN = 5165;
+// #4579：这两个常数（`b09ba9e3…` / 5165）**已经过期，不能再当判据**。
+//
+// 实测：`index.html` 现在是 6,721 B、sha16 `a4852928b5942d9a`，钉子却还是 #3344 时的值，
+// 于是 not ok 86 / 136 / 757 三处都红在 `6721 !== 5165` —— 它们红在**常数**，
+// 不是红在「路由退了」。旧注释写「产品改了就更新它们」，可那是靠人记得去改；
+// 没有更新时，这三个数就只能说「有人动过首页」，说不出是**哪一边**动了。
+//
+// 它们真要咬的是：8001 的 `/` 发的字节 == 盘上那份 `index.html`，且 != 对照页。
+// 那就直接比字节 —— 那份文件本来就在盘上，没有任何理由抄一个它的哈希进测试。
+const PLAIN_INDEX = path.join(ROOT, 'index.html');
+const PLAIN_INDEX_BYTES = readFileSync(PLAIN_INDEX);
+const PLAIN_INDEX_SHA16 = createHash('sha256').update(PLAIN_INDEX_BYTES).digest('hex').slice(0, 16);
+const PLAIN_INDEX_LEN = PLAIN_INDEX_BYTES.length;
 
 test('8001 根路径发原版，不是对照页（用首页当对照版会玩错版本）', async () => {
   for (const p of ['/', '/index.html']) {
     const res = await get(port, p);
     assert.equal(res.status, 200, `${p} 期望 200，实际 ${res.status}`);
     assert.equal(res.len, PLAIN_INDEX_LEN, `${p} 长度 ${res.len} 不是原版首页`);
-    assert.equal(res.sha16, PLAIN_INDEX_FP, `${p} 指纹 ${res.sha16} 不是原版首页（被改成对照页了？）`);
+    assert.equal(res.sha16, PLAIN_INDEX_SHA16, `${p} 指纹 ${res.sha16} 不是盘上那份 index.html（被改成对照页了？）`);
     assert.notEqual(res.sha16, PAGE_FP, `${p} 发成了对照页 —— 人在 8001 首页会以为在玩对照版`);
   }
 });

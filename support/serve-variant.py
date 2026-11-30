@@ -111,6 +111,8 @@ SERVABLE_MODULES = (
     '/src/engine/flow.js',
     '/src/engine/game.js',
     '/src/engine/insight.js',
+    '/src/engine/festival-preview.js',
+    '/src/engine/operate.js',
     '/src/engine/map-runtime.js',
     '/src/engine/market-ledger.js',
     '/src/engine/payback.js',

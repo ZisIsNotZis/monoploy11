@@ -84,6 +84,24 @@ function get(port, rawPath) {
 // 按盘上路径走会要求白名单多登记一个不存在的东西 —— 那是一条由量具自己的错误造出来的要求。
 //
 // 所以 walk 同时带 URL 与盘上路径：URL 用来算子模块该在哪，盘上路径用来读文件内容。
+
+// 产品入口从 index.html 的 module script 读出来（带 ?v= 也归一成裸路径）。
+// 找不到入口就红：一个「看不出入口」的首页，比一张空 import 图更该报警。
+function pageEntryUrls() {
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const re = /<script[^>]*\btype=["']module["'][^>]*\bsrc=["']([^"']+)["']/g;
+  const urls = [];
+  let m;
+  while ((m = re.exec(html))) {
+    // 相对写法（./src/main.js）也要归一成站点根绝对路径 —— 否则 walk 产出的子模块
+    // URL 会少了前导 '/'，而按 '/src/' 过滤时整张图会被静默滤空（量具自己造的空）。
+    const raw = m[1].split('?')[0].split('#')[0];
+    urls.push(path.posix.normalize('/' + raw.replace(/^\.?\//, '')));
+  }
+  assert.ok(urls.length > 0, 'index.html 里没有 type=module 的 script 入口，下面这张图是空的');
+  return urls;
+}
+
 function importGraphUrls() {
   const seen = new Map();   // url -> disk path
   const walk = (url, disk) => {
@@ -99,8 +117,10 @@ function importGraphUrls() {
       walk(nextUrl, nextDisk);
     }
   };
-  // 两个入口：产品首页的 module，以及对照页的注入脚本（它 import 同一份 slice.js）。
-  walk('/src/main.js', path.join(ROOT, 'src', 'main.js'));
+  // 入口不是手抄的：产品入口读 index.html 里真实的 <script src>，对照页入口是它的注入脚本。
+  // 上一版把 '/src/main.js' 写死在这里 —— 有人把 entry 换成另一个 module 时，
+  // 图会继续从旧入口爬，于是「图 == 白名单」照样绿，而页面已经缺文件。
+  for (const url of pageEntryUrls()) walk(url, path.join(ROOT, url.replace(/^\//, '')));
   walk('/.scratch/af-variant-inject.js', path.join(ROOT, 'support', 'compare', 'af-variant-inject.js'));
   return [...seen.keys()].sort();
 }
@@ -248,6 +268,35 @@ test('#3320 对照页与它真正需要的资源仍然 200（隔离没把入口�
 test('#3320 带 ?v= 的模块 URL 仍解析到同一个文件（缓存串不参与白名单判定）', async () => {
   const res = await get(port, '/src/ui/render.js?v=150');
   assert.equal(res.status, 200, `带 query 的模块 URL 期望 200，实际 ${res.status}`);
+});
+
+// ---------------------------------------------------------------------------
+// #4579：名单比对绿着，页面照样可能是白屏。
+//
+// 这不是设想的形状，是 #4579 在 `04f1c6b` 上实测的：`src/main.js` 与 `src/ui/render.js`
+// 静态 import 了 `engine/operate.js` 与 `engine/festival-preview.js`，白名单里两条都没有，
+// 8001 上就是两个 404，**整页 JS 一个字节都不执行**（6,736 B 静态 HTML、`setup-player` 0 行，
+// 而 8000 是 19,841 B / 4 行 / 3 个起手选项）。
+//
+// 上面那条『图 == 名单』当时会红并指名 —— 但它只保证**两份文字**相等，
+// 一个字都没发出去也能绿（文字没变）。实测两个只在线上分叉的变异：
+//   · 名单不动、resolver 单独拒 `operate.js` ⇒ 上图绿，下面这条红并指名 `-> 404`；
+//   · `index.html` 的入口换成 `rent-gap.js`（入口写在代码里）⇒ 上图绿，下面这条绿。
+// 第二种已由「入口从 index.html 读」修掉（`pageEntryUrls`），不是这条线的功劳。
+//
+// 所以这条必须走**线**：图里每个 /src/ 模块都真的 GET 200，且**发出来的字节就是那份文件**。
+// 它是「页面能不能跑起来」的判据，而不是「两份名单看起来像不像」。
+test('#4579 线级：import 图里的每个 /src/ 模块都真的发得出来，且字节就是那份文件', async () => {
+  const urls = importGraphUrls().filter(u => u.startsWith('/src/'));
+  assert.ok(urls.length > 0, 'import 图是空的 —— 这条会在什么都没查的情况下绿，不行');
+  const bad = [];
+  for (const u of urls) {
+    const disk = path.join(ROOT, u.slice(1));
+    const res = await get(port, u);
+    if (res.status !== 200) { bad.push(`${u} -> ${res.status}`); continue; }
+    if (!res.body.equals(readFileSync(disk))) bad.push(`${u} -> 200 但字节不是盘上那份`);
+  }
+  assert.deepEqual(bad, [], `页面会缺文件 / 拿到别人的字节（白名单与真实 import 图不一致）：${bad.join(', ')}`);
 });
 
 // ---------------------------------------------------------------------------

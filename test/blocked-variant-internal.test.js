@@ -25,9 +25,13 @@ const ROOT = path.resolve(HERE, '..');
 const VARIANT = path.join(ROOT, 'support', 'serve-variant.py');
 
 const PAGE_FP = '3d51b9d013370a81';
-// #3344：首页多了 #sliceOpening 一块容器，指纹 6f320608… → b09ba9e3…。
-// 它咬的是「8001 发的是原版首页」，不是「首页不许改」（见 test/trailing-slash-variant.test.js）。
-const INDEX_FP = 'b09ba9e3403ab60d';
+// #4579：`b09ba9e3…` 是 #3344 时抄下来的首页指纹，现在已经过期（盘上是 `a4852928…`）。
+// 过期之后这条只会在「有人动过首页」时红，说不出是不是 8001 发错了东西 ——
+// 一条红在常数上的钉子比没有更坏，因为它看起来像在守。
+// 现在直接拿盘上那份文件的指纹：它咬的仍是「8001 发的是原版首页」，但对产品改动免疫。
+const INDEX_FP = createHash('sha256')
+  .update(readFileSync(path.join(ROOT, 'index.html')))
+  .digest('hex').slice(0, 16);
 const INJECT_FP = 'e8b1148546523c6b';
 
 // 与 trailing-slash-variant.test.js 同款：按 pid 派生端口 + 真实绑定探测，
@@ -185,8 +189,8 @@ test('8001 的 .scratch 仍可达（不能为了安全把对照页一起堵掉�
 test('8001 根路径仍发原版首页（白名单没误杀玩家入口）', async () => {
   const res = await get(port, '/');
   assert.equal(res.status, 200);
-  // #3344：首页多了 #sliceOpening 一块容器，长度 5108 → 5165。
-  assert.equal(res.len, 5165);
+  // #4579：长度也与 INDEX_FP 同源（盘上那份），不再另钉一个会自己过期的数。
+  assert.equal(res.len, readFileSync(path.join(ROOT, 'index.html')).length);
   assert.equal(res.sha16, INDEX_FP);
 });
 
