@@ -1616,8 +1616,22 @@
  ],
  "errors": [],
  "product": {
-  "src/ui/render.js": "13495f40bf400858",
-  "src/ui/slice.js": "b4be4c72f9c831c7",
-  "styles.css": "265316b132e5e77c"
+  "note": "`at_shoot` 是拍摄时从浏览器实际服务的目录读出的 sha256(前 16 位)（support/receipt-4476/logwindow.mjs 的 stamp()）；`at_tree` 是现在从上面那棵树重算的同一组文件。两者不同的文件，说明拍摄用的字节不是该提交的字节 —— 见 README 第八节。",
+  "tree": "f919c07（旧臂的干净检出，拍摄目录 .tmp/4476-before）",
+  "at_shoot": {
+   "src/ui/render.js": "13495f40bf400858",
+   "src/ui/slice.js": "b4be4c72f9c831c7",
+   "styles.css": "265316b132e5e77c"
+  },
+  "at_tree": {
+   "src/ui/render.js": "13495f40bf400858",
+   "src/ui/slice.js": "b4be4c72f9c831c7",
+   "styles.css": "265316b132e5e77c"
+  },
+  "same_as_tree": {
+   "src/ui/render.js": true,
+   "src/ui/slice.js": true,
+   "styles.css": true
+  }
  }
 }
