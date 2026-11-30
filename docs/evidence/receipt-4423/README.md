@@ -178,25 +178,37 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 **所以「764」这一行是当时那次运行的真读数，不是现状**；现状是上表最后一行。
 以后改这一节，请把提交与命令一起改，别只改数字。
 
-**「14」不是不变的下界：并行跑会多出 1–3 项，那是既有的并行竞态。**
+**「14」不是不变的下界：并行跑会多出 1–3 项。原因我只证实了一条，写在下面。**
 我在同一棵树上连跑 6 次（默认并行）：失败数依次是 14 / 14 / 14 / 14 / 17 / 15；
 加 `--test-concurrency=1` 再跑 2 次，两次都是 **14**。
 
-多出来的项是**互相踩同一个临时夹具**，与这一片无关：
-`test/receipt-provenance.test.js:122` 把夹具复制成 `docs/evidence/receipt-__tamper_gz__` 再删掉，
-而 `node --test` 默认按文件并行；`receipt-no-host-paths` / `receipt-product-binding` /
-`receipt-raw-or-unverifiable` 会在这半个目录存在时扫描整个 `docs/evidence/`，
-于是把它当成一份「没登记产品锁、没有 raw/、路径里有临时名」的回执。
-红的名字随调度变化 —— 17 那次多出的正是这三条：
-`交付回执里没有本机用户目录` / `每一份在库回执都写明它跑的是哪一把产品锁` /
-`每份在库回执要么自带可核的 raw/`。
+**我先写成「三条扫描测试都会被半个夹具目录带红」，这句话有两处错，都已核掉。**
 
-**这是既有的**：同样一行 `receipt-__tamper_gz__` 在 `66f4053` 的
-`test/receipt-provenance.test.js:122` 里逐字相同（`git show 66f4053:test/receipt-provenance.test.js`
-与本节所在树 `diff` 为空），我没有动过那个文件。
+能核实的（实测，不是推断）：
+- `test/receipt-provenance.test.js:122` 确实把夹具复制成 `docs/evidence/receipt-__tamper_gz__`
+  再删掉；这一行在 `66f4053` 上与我这一片**逐字相同**（三个文件 `diff` 全空），**是既有的**。
+- 我手动把这个夹具目录留在库里，再跑那三条扫描测试：红的**只有一条** ——
+  `每一份在库回执都写明它跑的是哪一把产品锁`，理由是
+  「这些回执没有登记对应的产品字节：receipt-__tamper_gz__」。
+  删掉夹具后同一命令 `fail 0`。所以**能咬住它的只有 `receipt-product-binding` 一条**。
+
+必须更正的（我原来说错了）：
+- 第三支测试我写成了 `receipt-raw-or-unverifiable`，**库里没有这个文件名**。
+  `每份在库回执要么自带可核的 raw/` 这条题在 `test/receipt-provenance.test.js:53`。
+- 所以「三条测试都会红」是错的。我在 17 项那次运行里确实看到那三条款同时红，但**没有**
+  证据表明它们出自同一个原因：`receipt-no-host-paths` 那次红的是
+  `ENOENT ... receipt-__tamper_gz__/RECEIPT-3320.md` —— 那是**夹具已经被删掉**之后的读取失败，
+  与「扫描到未登记目录」是相反的两种状态。两件事同时出现，而不是同一条链。
+
+**我复现不出的部分**：只跑这三支文件 5 次，每次都是 `fail 0`，一次也没红。
+所以「并行调度把它们撞在一起」仍是**未证实的猜测**，我不把它写成结论。
+
+真正能拿来说的只有两条：默认并行 6 次得到 14/14/14/14/17/15，串行 2 次稳定 14；
+以及上面那条**已证实**的、来自 `receipt-product-binding` 的夹具竞态。
 
 所以引用套件数时，请连**并行度**一起引：默认并行是「14，另有竞态最多 +3」；
-`--test-concurrency=1` 是稳定 14。
+`--test-concurrency=1` 是稳定 14。多出来的那几项这一片**没有**查清全部原因 ——
+已证实的只有上面那一条。
 
 新增的 13 条（`rent-gap.test.js` 7 + `season-same-source.test.js` 4 +
 `rent-gap-visibility.test.js` 2）在 `a1e9307` 上全绿。
