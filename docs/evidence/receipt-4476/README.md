@@ -285,3 +285,4 @@ node --test --test-concurrency=1 test/log-window-neighbour.test.js
 
 **这四份 JSON 仍然没有 `source` 块** —— 它们是本片之前拍的，本片按约定不重拍、不自造来源。
 `test/receipt-source.test.js` 咬住这一点；缺 `source` 一律读成 `absent`（不是「干净」）。
+完整判词、变异验证与交付面：[provenance/RESULT-4551.md](provenance/RESULT-4551.md)。
