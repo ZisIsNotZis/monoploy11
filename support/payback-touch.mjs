@@ -68,7 +68,7 @@ try {
   assert.equal(trace.table.summary, '升级后的租金与付费回本（2 间店：付费 1 步，0 步回本；免费翻修 1 步；2 间升级后没被踩到）');
   assert.deepEqual(trace.table.rows, [
     '晨光街小店（免费翻修 升到 2 级，第 1 天）：这一步没花钱；被踩 0 次，没收到租金',
-    '月色街茶铺（花 10,000 升到 2 级，第 12 天）：实收 0 次 / 0 — 这一步之后 0 次踩到 — 账面回本没兑现（本局这间店一共被踩 1 次，这次升级之后 0 次）',
+    '月色街茶铺（花 10,000 升到 2 级，第 12 天）：被踩 0 次；收到租金 0 次，共 0 — 账面回本没兑现（本局这间店一共被踩 1 次，这次升级之后 0 次）',
   ]);
   assert.deepEqual(b.errors, []);
   console.log(`PASS ${trace.taps.length} touches: ${trace.table.summary}\n${trace.table.rows.join('\n')}`);

@@ -833,7 +833,7 @@ export function upgradeValueStep(state, plotName) {
   return plot?.big ? 8000 : 4000;
 }
 
-// 收租行 → 一行一次「真到账」：{k, day, plot, paid, earned, zero}。
+// 一次踩到只记一行：{k, day, plot, paid, earned, zero, closed}，也保留没到账的到访。
 // 实付行优先；应付行只在没有对上的实付行时兜底（按 天+店+付款方 配对）。
 // 为什么要配对而不是相加：引擎两条都写，相加会把同一笔钱算两遍。
 // 已签收的 actualRentByPlot 读的是应付，本函数刻意不复用它 —— 那个口径对「钱到没到账」偏大（见上面 6 条）。
@@ -841,24 +841,32 @@ export function rentRowsFor(state, human) {
   const log = state.log ?? [];
   const rows = [];
   const paidKeys = new Set();
-  log.forEach((e, k) => {
-    const m = STEP_RENT.exec(e.text);
-    if (!m) return;
-    const plot = m[3].trim();
-    paidKeys.add(`${e.day}|${plot}|${m[1]}`);
-    rows.push({ k, day: e.day, plot, payer: m[1], owner: m[4],
-      paid: Number(m[2]), earned: Number(m[5]), zero: Number(m[5]) === 0 });
-  });
+  // 停业原因只写在「应付」行。实收为 0 也可能是对手没钱，不能据此推断停业。
+  const closedKeys = new Set();
   const owed = [];
   log.forEach((e, k) => {
     const m = STEP_OWE.exec(e.text);
     if (!m) return;
     const plot = m[4].trim();
-    if (paidKeys.has(`${e.day}|${plot}|${m[1]}`)) return;   // 已有实付行，不重复计
-    owed.push({ k, day: e.day, plot, payer: m[1], owner: m[2],
-      paid: Number(m[3]), earned: Number(m[3]), zero: Number(m[3]) === 0 });
+    const key = `${e.day}|${plot}|${m[1]}`;
+    const closed = e.text.slice(m[0].length).startsWith(' · 停业中，不计租');
+    if (closed) closedKeys.add(key);
+    const amount = Number(m[3]);
+    owed.push({ key, row: { k, day: e.day, plot, payer: m[1], owner: m[2],
+      paid: amount, earned: amount, zero: amount === 0, closed } });
   });
-  rows.push(...owed);
+  log.forEach((e, k) => {
+    const m = STEP_RENT.exec(e.text);
+    if (!m) return;
+    const plot = m[3].trim();
+    const key = `${e.day}|${plot}|${m[1]}`;
+    paidKeys.add(key);
+    rows.push({ k, day: e.day, plot, payer: m[1], owner: m[4],
+      paid: Number(m[2]), earned: Number(m[5]), zero: Number(m[5]) === 0, closed: closedKeys.has(key) });
+  });
+  for (const { key, row } of owed) {
+    if (!paidKeys.has(key)) rows.push(row); // 已有实付行，不重复计
+  }
   rows.sort((a, b) => a.k - b.k);
   // 按店名切，不按收款人切：已签收的 actualRentByPlot 也只按店名，且实测 21 局里
   // 人类的店没被收购夺走过（0 条「你升级过的店收进别人口袋」），加一层过滤只会让两条口径分叉。
@@ -912,6 +920,8 @@ export function upgradeSteps(state) {
     const hits = rows.length;
     const earned = rows.reduce((a, r) => a + r.earned, 0);
     const zeroHits = rows.filter(r => r.zero).length;
+    const rentHits = hits - zeroHits;
+    const closedHits = rows.filter(r => r.closed).length;
     // 免费翻修没有现金成本，只记到访和实收，不设回本门槛。
     const target = s.paid ? s.cost : null;
     const value = upgradeValueStep(state, s.plot);
@@ -929,7 +939,7 @@ export function upgradeSteps(state) {
     const wholeHits = rentRows.filter(r => r.plot === s.plot).length;
     const afterUpHits = rentRows.filter(r => r.plot === s.plot
       && (s.idx >= 0 ? r.k > s.idx : (typeof s.day !== 'number' || r.day >= s.day))).length;
-    const step = { ...s, hits, earned, zeroHits, target, value, cashNeed, firstDay, state: status, cashShort,
+    const step = { ...s, hits, earned, zeroHits, rentHits, closedHits, target, value, cashNeed, firstDay, state: status, cashShort,
       wholeHits, afterUpHits };
     step.verdict = stepVerdict(step);
     return step;
@@ -938,29 +948,29 @@ export function upgradeSteps(state) {
 
 // 只有付费且该段租金真的够本才写「已回本」，并在有记录时注明首次够本的日期。
 function stepVerdict(step) {
-  const closeNote = step.zeroHits > 0 ? `（其中 ${step.zeroHits} 次撞上停业，没收钱）` : '';
   if (!step.paid) {
+    const closeNote = step.closedHits ? `（其中 ${step.closedHits} 次撞上停业，没收钱）` : '';
     const rent = step.earned > 0 ? `实收租金 ${money(step.earned)}` : '没收到租金';
     return `这一步没花钱；被踩 ${step.hits} 次，${rent}${closeNote}`;
   }
   if (step.hits === 0) {
     // #981：并列给出两种次数，区分「没人来」和「人来了，但记在下一步」。
-    return `这一步之后 0 次踩到 — 账面回本没兑现`
+    return `账面回本没兑现`
       + `（本局这间店一共被踩 ${step.wholeHits} 次，这次升级之后 ${step.afterUpHits} 次）`;
   }
-  if (step.earned === 0) return `这一步之后走过 ${step.hits} 次但一次也没收到钱${closeNote} — 账面回本没兑现`;
+  if (step.earned === 0) return '账面回本没兑现';
   if (step.earned >= step.target) {
     const when = step.firstDay != null ? `，第 ${step.firstDay} 天收回本钱` : '';
-    return `已回本${when}${closeNote}`;
+    return `已回本${when}`;
   }
   if (step.cashNeed > 0 && step.earned >= step.cashNeed) {
     // 最容易被写成谎的一档：记分上已经不亏，但现金还没收回。必须两个都写。
     // 现金缺口只能是 花 − 已收（C − R）。写成 C − V − R 会把 V 和 R 各扣一次，
     // 得到负数的「现金还差 -1,000」—— 那既算错又读起来荒谬。这里 C − R > 0 由上面的分支保证。
-    return `收了 ${money(step.earned)}，记分上不亏（花 ${money(step.cost)} 里 ${money(step.value)} 变成地产标价），`
-      + `现金还差 ${money(step.cost - step.earned)}${closeNote}`;
+    return `记分上不亏（花 ${money(step.cost)} 里 ${money(step.value)} 变成地产标价），`
+      + `现金还差 ${money(step.cost - step.earned)}`;
   }
-  return `收了 ${money(step.earned)}，还不够本${closeNote}`;
+  return '还不够本';
 }
 
 // #993：加盖**之前**的可算数字。
@@ -1226,7 +1236,10 @@ export function stepPaybackSection(state) {
   if (!steps.length) return '';
   const rows = steps.map(s => {
     const head = `${s.plot}（${s.paid ? `花 ${money(s.cost)}` : '免费翻修'} 升到 ${s.level} 级，第 ${s.day} 天）`;
-    const result = s.paid ? `实收 ${s.hits} 次 / ${money(s.earned)} — ${s.verdict}` : s.verdict;
+    const closed = s.closedHits ? `（其中 ${s.closedHits} 次撞上停业）` : '';
+    const result = s.paid
+      ? `被踩 ${s.hits} 次${closed}；收到租金 ${s.rentHits} 次，共 ${money(s.earned)} — ${s.verdict}`
+      : s.verdict;
     return `<li>${head}：${result}</li>`;
   }).join('');
   const plots = new Set(steps.map(s => s.plot));

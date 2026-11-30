@@ -161,7 +161,7 @@ test('付费回本分母和分子均排除免费翻修，即使免费档收到�
   assert.equal(freeStep.firstDay, null);
   const html = stepPaybackSection(s);
   assert.match(html, /付费 1 步，1 步回本；免费翻修 1 步/);
-  assert.match(html, /实收 1 次 \/ 6,000 — 已回本，第 4 天收回本钱/);
+  assert.match(html, /被踩 1 次；收到租金 1 次，共 6,000 — 已回本，第 4 天收回本钱/);
   assert.match(html, /免费翻修 升到 3 级，第 5 天）：这一步没花钱；被踩 1 次，实收租金 4,200<\/li>/);
 });
 
