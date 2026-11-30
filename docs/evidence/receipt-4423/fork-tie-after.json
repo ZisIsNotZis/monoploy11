@@ -1,0 +1,73 @@
+{
+ "root": "4423-recap",
+ "frames": [
+  {
+   "key": "grow/5 @7,2 r=1",
+   "routes": [
+    {
+     "line": "向左  街心书屋：第 4 天开售",
+     "summary": "↳ 2 步后 晨光街（己方 · 可加盖 10,000）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向下 街心书屋：第 4 天开售",
+     "summary": "↳ 1 步后 书屋（第 4 天开售）",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  },
+  {
+   "key": "grow/7 @7,2 r=1",
+   "routes": [
+    {
+     "line": "向左  街心书屋：第 4 天开售",
+     "summary": "↳ 2 步后 晨光街（己方 · 可加盖 10,000）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向下 街心书屋：第 4 天开售",
+     "summary": "↳ 1 步后 书屋（第 4 天开售）",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  },
+  {
+   "key": "grow/7 @4,5 r=6",
+   "routes": [
+    {
+     "line": "向右  街道",
+     "summary": "↳ 6 步后 东巷（可买 8,000）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向上 西巷小店：可买 8,000；街道",
+     "summary": "↳ 6 步后 西巷（可买 8,000）",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  },
+  {
+   "key": "take/5 @4,5 r=4",
+   "routes": [
+    {
+     "line": "向右  街道；街心书屋：第 4 天开售",
+     "summary": "↳ 6 步后 东巷（可买 8,000）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向上 晨光街小店：你的店 Lv.1 · 停在这里可加盖 10,000；街心书屋：第 4 天开售",
+     "summary": "↳ 4 步后 发薪处",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  }
+ ]
+}

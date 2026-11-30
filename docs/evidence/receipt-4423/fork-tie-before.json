@@ -1,0 +1,73 @@
+{
+ "root": "4423-base2",
+ "frames": [
+  {
+   "key": "grow/5 @7,2 r=1",
+   "routes": [
+    {
+     "line": "向左  街心书屋：第 4 天开售 两条落点与后续一样",
+     "summary": "",
+     "none": "↳ 走向左沿途没有要额外提醒的代价或风险",
+     "saidSame": true
+    },
+    {
+     "line": "向下 街心书屋：第 4 天开售 两条落点与后续一样",
+     "summary": "",
+     "none": "↳ 走向下沿途没有要额外提醒的代价或风险",
+     "saidSame": true
+    }
+   ]
+  },
+  {
+   "key": "grow/7 @7,2 r=1",
+   "routes": [
+    {
+     "line": "向左  街心书屋：第 4 天开售 两条落点与后续一样",
+     "summary": "",
+     "none": "↳ 走向左沿途没有要额外提醒的代价或风险",
+     "saidSame": true
+    },
+    {
+     "line": "向下 街心书屋：第 4 天开售 两条落点与后续一样",
+     "summary": "",
+     "none": "↳ 走向下沿途没有要额外提醒的代价或风险",
+     "saidSame": true
+    }
+   ]
+  },
+  {
+   "key": "grow/7 @4,5 r=6",
+   "routes": [
+    {
+     "line": "向右  街道",
+     "summary": "↳ 7 步后 监狱（失去 2 回合）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向上 西巷小店：可买 8,000；街道",
+     "summary": "↳ 9 步后 医院（失去 2 回合）",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  },
+  {
+   "key": "take/5 @4,5 r=4",
+   "routes": [
+    {
+     "line": "向右  街道；街心书屋：第 4 天开售",
+     "summary": "↳ 7 步后 监狱（失去 2 回合）",
+     "none": "",
+     "saidSame": false
+    },
+    {
+     "line": "向上 晨光街小店：你的店 Lv.1 · 停在这里可加盖 10,000；街心书屋：第 4 天开售",
+     "summary": "↳ 6 步后 晚风街（街角店主 · 租 2,800）",
+     "none": "",
+     "saidSame": false
+    }
+   ]
+  }
+ ]
+}
