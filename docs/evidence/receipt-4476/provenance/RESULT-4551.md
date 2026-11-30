@@ -88,7 +88,19 @@ git archive 9f032a9 | tar -x -C /tmp/clean4551final
 cd /tmp/clean4551final && node --test --test-concurrency=1 test/receipt-source.test.js
 ```
 
-`no .git` 的导出里 7 条全绿（第 7 条此时退回 absent 分支之外的 skip 分支也能自洽）。
+`no .git` 的导出里 7 条全绿，第 7 条**明说 skip**（回执不在交付集里，只有工作树能跑那一条）。
+
+再直接用**推上去的那棵树**的字节验一次（不是本机工作树）：
+
+```bash
+git archive origin/master | tar -x -C /tmp/remote4551
+cd /tmp/remote4551 && node --test --test-concurrency=1 test/receipt-source.test.js
+```
+
+7 条全绿；在同一份字节上调 `treeSource('.')` 得 `not-a-checkout` / `pinned_by_head: false` ——
+没有 `.git` 时它**不编造**一个提交，这正是这个字段该有的行为。
+（一次 `git clone --depth 1` 在本机 300 秒内没拉完（early EOF），所以用的是 `git archive` 的同样字节；
+这不是「克隆通过」的证明。）
 
 ## 六、套件读数
 
