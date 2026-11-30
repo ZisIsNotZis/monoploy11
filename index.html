@@ -28,20 +28,29 @@
     <p class="hint">不用先读规则。卡片效果、地产租金与每回合发生的事都会直接显示。16 天是回合上限，实际时长正在验证。</p>
   </section>
   <details class="advanced-setup"><summary>完整模式与自定义设置</summary>
+  <p class="hint" id="mapGuide">推荐先试 <strong>不夜天</strong>：偶数天封两段路，租金和商店价格按奇偶日变化；或试 <strong>音乐之都</strong>：第 4、8、12…天移动多走一步。<br>大酒店仍是默认地图；其他地图保留可选，本轮未做同样的实玩复核。</p>
   <div class="setup-grid">
     <label>人数 <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option></select></label>
-    <label>地图 <select id="map"><option value="grand-hotel" selected>大酒店</option>
-      <option value="snow">雪国</option>
-      <option value="sky">云上庭院</option>
-      <option value="machine">机械迷宫</option>
-      <option value="night">不夜天</option>
-      <option value="water">水乡</option>
-      <option value="mountain">山城</option>
-      <option value="angel">天使岛</option>
-      <option value="festival">狂欢节</option>
-      <option value="music">音乐之都</option>
-      <option value="season">锦绘时代</option>
-      <option value="volcano">火山古迹</option></select></label>
+    <label>地图 <select id="map" aria-describedby="mapGuide">
+      <optgroup label="推荐体验">
+        <option value="night">不夜天</option>
+        <option value="music">音乐之都</option>
+      </optgroup>
+      <optgroup label="默认地图">
+        <option value="grand-hotel" selected>大酒店</option>
+      </optgroup>
+      <optgroup label="其他地图">
+        <option value="snow">雪国</option>
+        <option value="sky">云上庭院</option>
+        <option value="machine">机械迷宫</option>
+        <option value="water">水乡</option>
+        <option value="mountain">山城</option>
+        <option value="angel">天使岛</option>
+        <option value="festival">狂欢节</option>
+        <option value="season">锦绘时代</option>
+        <option value="volcano">火山古迹</option>
+      </optgroup>
+    </select></label>
     <label>种子 <input id="seed" type="number" value="1"></label>
     <label>初始现金 <input id="startingCash" type="number" value="100000" step="10000"></label>
     <label>初始存款 <input id="startingDeposit" type="number" value="100000" step="10000"></label>

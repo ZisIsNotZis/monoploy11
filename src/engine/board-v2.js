@@ -6,8 +6,9 @@ export function buildAdj(map) {
   const adj = {};
   for (const n of map.nodes) adj[n.id] = [];
   for (const e of map.edges) {
-    adj[e.a].push({ to: e.b, kind: e.kind });
-    adj[e.b].push({ to: e.a, kind: e.kind });
+    // Movement hands these entries to edgeUsable; retain the endpoints for closures.
+    adj[e.a].push({ ...e, to: e.b });
+    adj[e.b].push({ ...e, to: e.a });
   }
   return adj;
 }

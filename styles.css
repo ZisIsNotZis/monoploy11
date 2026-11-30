@@ -949,6 +949,14 @@ button { font: inherit; }
   @media (max-height: 700px) {
     .slice-mode #desk:has(#hand:not(.choice) [data-custody]) { --custody-room:110px; }
   }
+  /* Before the bookshop opens, trade a little board height for a readable
+     turn heading and shop hint. The dice and card sizes are unchanged. */
+  .slice-mode #desk:has([data-book-lever]) { --book-room:92px; }
+  .slice-mode #desk:has([data-book-lever]) #side > #insight { display:flex; flex-direction:column; }
+  .slice-mode #desk:has([data-book-lever]) #side > #insight > .turn-heading { order:-2; }
+  .slice-mode #desk:has([data-book-lever]) #side > #insight > [data-book-lever] { order:-1; margin-top:0; }
+  .slice-mode #desk:has([data-book-lever]) #board { height:calc(62vh - var(--book-room)); min-height:280px; }
+  .slice-mode #desk:has([data-book-lever]) #side { height:calc(38vh + var(--book-room)); }
   /* #3468：有那只营业按钮时，#insight 里第一块是「营业还是掷骰：…」，它有两行。
      实测 390×844：标题 594–613、代价句 618–656，而这块的可视下边 647 ⇒ 第二行最后 8px
      被裁（supervisor 真机第一张截图就是这个：2,000 的下半截看不到）。

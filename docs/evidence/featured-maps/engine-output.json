@@ -1,0 +1,179 @@
+{
+  "night": {
+    "seed": 1,
+    "intro": "偶数天宵禁，两段路封一天。奇数天：租金 ×1.2、商店价格 ×0.9；偶数天：租金 ×0.9、商店价格 ×1.15。",
+    "end": {
+      "lastPlayedDay": 8,
+      "winner": "t2"
+    },
+    "days": {
+      "1": {
+        "open": [
+          true,
+          true
+        ],
+        "shop": 0.9
+      },
+      "2": {
+        "open": [
+          false,
+          false
+        ],
+        "shop": 1.15
+      },
+      "3": {
+        "open": [
+          true,
+          true
+        ],
+        "shop": 0.9
+      },
+      "4": {
+        "open": [
+          false,
+          false
+        ],
+        "shop": 1.15
+      },
+      "5": {
+        "open": [
+          true,
+          true
+        ],
+        "shop": 0.9
+      },
+      "6": {
+        "open": [
+          false,
+          false
+        ],
+        "shop": 1.15
+      },
+      "7": {
+        "open": [
+          true,
+          true
+        ],
+        "shop": 0.9
+      },
+      "8": {
+        "open": [
+          false,
+          false
+        ],
+        "shop": 1.15
+      }
+    },
+    "rents": [
+      {
+        "day": 2,
+        "id": "plot_s32",
+        "basis": 4000,
+        "adjusted": 3600
+      },
+      {
+        "day": 3,
+        "id": "plot_b2",
+        "basis": 4000,
+        "adjusted": 4800
+      }
+    ],
+    "curfewLog": [
+      {
+        "day": 2,
+        "text": "地图：2,4–2,5 封闭 1 天（宵禁）"
+      },
+      {
+        "day": 2,
+        "text": "地图：24,12–24,13 封闭 1 天（宵禁）"
+      }
+    ],
+    "shopReceipts": [
+      {
+        "day": 4,
+        "p": "p2",
+        "unadjusted": 3000,
+        "quote": 3450,
+        "card": "mine",
+        "deducted": 3450
+      }
+    ],
+    "closedTraversals": [],
+    "openTraversals": [],
+    "adjacentDetours": [
+      {
+        "day": 6,
+        "p": "p2",
+        "from": "2,4",
+        "to": "2,3",
+        "closedExit": "2,5"
+      },
+      {
+        "day": 8,
+        "p": "p1",
+        "from": "2,5",
+        "to": "3,5",
+        "closedExit": "2,4"
+      }
+    ]
+  },
+  "music": {
+    "seed": 1,
+    "intro": "第 4、8、12…天是强拍日，移动步数 +1；跳过回合或停留时不加。",
+    "end": {
+      "lastPlayedDay": 8,
+      "winner": "t3"
+    },
+    "d4": [
+      {
+        "day": 4,
+        "player": "p1",
+        "face": 1,
+        "bonus": 1,
+        "steps": [
+          "6,16",
+          "5,16"
+        ]
+      },
+      {
+        "day": 4,
+        "player": "p2",
+        "face": 1,
+        "bonus": 1,
+        "steps": [
+          "7,2",
+          "6,2"
+        ]
+      },
+      {
+        "day": 4,
+        "player": "p3",
+        "face": 3,
+        "bonus": 1,
+        "steps": [
+          "24,9",
+          "25,9",
+          "24,9",
+          "23,9"
+        ]
+      },
+      {
+        "day": 4,
+        "player": "p4",
+        "face": 4,
+        "bonus": 1,
+        "steps": [
+          "6,11",
+          "6,10",
+          "6,9",
+          "5,9",
+          "4,9"
+        ]
+      }
+    ],
+    "bonusDays": [
+      4,
+      8
+    ]
+  }
+}

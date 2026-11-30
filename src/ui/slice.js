@@ -459,7 +459,7 @@ export function renderSliceInsight(el,state,p) {
     ${last?.operatingReceipt ? `<p class="hint" data-operate-account>上回合：${operatingAccount(last, true)}</p>` : ''}${operateCostLineHtml}
     <p>你的资产 <b>${money(assetsOf(state,human))}</b> · 当前第 ${human.alive?rank.indexOf(human)+1:'—'} 名<br>已收租 ${money(human.sliceStats.rentEarned)} · 已付租 ${money(human.sliceStats.rentPaid)}</p>
     ${businessLine(state,human)}
-    ${state.day<4?'<p class="hint" data-book-lever>街心书屋第 4 天开售，标价 26,000。停在它旁边、手里有钱才买得到；想稳就选「接盘」拿定步，赌掷骰也行。</p>':bookHint}
+    ${state.day<4?'<p class="hint" data-book-lever>街心书屋第 4 天开售：带 26,000 停在它旁边。当天补给选「接盘」拿定步，普通骰也能走到。</p>':bookHint}
     ${!state.over&&!state.custody&&p.controller==='human'&&state.phase==='action'?`<p class="hint" data-card-budget>${p.cards?.length
       ? `${cardBudgetLine(state,p)}，随后${p.diceValue == null ? '掷骰' : '按「出发」'}。下次补给：${state.day>=16?'本局最后一天':`第 ${1+3*Math.ceil(state.day/3)} 天`}。<br>翻修 → 旺季；停业 → 定步。也可以留牌等时机。`
       : emptyHandLine(state,p)}</p>`:''}${report}`;
@@ -1629,62 +1629,34 @@ function nextOpeningChoice(state, human) {
   </section>`;
 }
 
-// #4071g：结算首屏那一句「复盘建议」是一堵数字墙 —— 实测 90 局里 86 局点名街心书屋、
-// 45 局带「72 局…」常数，句长中位 120 字、最长 140 字。玩家当场说过不想读它。
-//
-// 但那一整句是**已签的诚实性判据**：每个常数都必须紧跟来源（#1143），删数字就等于
-// 删掉那条判据。所以不改它，只在它前面加**一句人话**：玩家此刻要做的那个决定是什么。
-// 依据只有两种，都从本局终局状态读，不新增数字、不改 nextGameLine：
-//   · 书屋还在别人手里 → 下一局第 4 天要不要去拿；
-//   · 书屋在我手里     → 下一局拿它做什么（盖到顶 / 打旺季）。
-// 拿不准（书屋全程无人买、也没有任何建议）时返回 ''，宁可没有这一行，也不编。
+// Start with an observed moment, then one thing the player can try next time.
+// None of these branches treats opening day, a route, or a card as a guarantee.
 export function recapHeadline(state) {
   const human = state.players?.find(q => q.controller === 'human');
   const market = state.map?.plots?.find(p => p.id === MARKET_PLOT);
   if (!human || !market) return '';
-  const pr = state.properties?.[MARKET_PLOT];
-  const owner = state.players.find(q => q.id === pr?.ownerId);
-  if (!owner) return `下一局第 ${market.availableFromDay ?? 4} 天，${market.name}开售 —— 先补自己的店，还是留钱等它？`;
-  if (owner.team === human.team) return `${market.name}这局是你的了 —— 下一局想想拿它做什么，而不只是拿到它。`;
-  // #4071 复核：「要不要花 26,000 去抢」在原句里读起来像「开售那天就能买」。
-  // 引擎只在**停在书屋旁边**时才发 buy 提问（flow.js groundPhase 只遍历落点的 adjacentPlots），
-  // 实测 60 局 grow：写这句的 42 局里有 36 局玩家整局没被问过一次买书屋。
-  // 所以这句不改「值多少」（那是真数），只把**怎么才买得到**说出来 ——
-  // 玩家差的不是意愿，是「第 4 天得站在它旁边」这条可执行的信息。
-  // 长度刻意压到与旧句相当（旧 28 字 / 这句 29 字）：结算首屏在 360×640 上已经把
-  // 两个重开键刚好装进去，标题每多一行就会把它们推下去。说清机制不靠加长句子。
-  //
-  // #4071 第三轮（supervisor 在同一屏上读到的第二处矛盾）：上一版只说了条件
-  // 「停在旁边才买得到」，玩家读完仍不知道**自己能主动做什么**；而同屏的签名建议
-  // 开头还写着「第 4 天开售就去拿」。两句并排 = 「得站那儿」+「去拿吧」。
-  //
-  // 现在把玩家真有的那个杠杆说出来，用游戏里已有的词（data/slice.js 的补给包
-  // 「找机会接盘 = 收购 + 定步」，卡面「定步：本回合走 1–6 步，由你选」）：
-  //   第 4 天是补给日（flow.js playTurn：(day-1)%3===0），补给里就有「接盘」；
-  //   拿到定步就能自己挑 1–6 步（flow.js actionPhase → diceChoiceFlow）。
-  // 实测（.scratch/4071/probe-lever.mjs，24 局 grow）：第 4 天轮到我时 19/23 局能用
-  // 1–6 步落到书屋前门，其中 14 局当天现金已够 26,000。多数局可执行，但不保证：
-  // 位置太远仍然落不到 —— 所以写「才买得到」，不写「一定买得到」。
-  // 照做一遍的配对实测（probe-do-it.mjs，16 对同 seed）：12/16 局真的在第 4 天买到书屋，
-  // 我拿到书屋 6/16 → 12/16，名次更好 6 局、持平 10 局、更差 0 局。
-  //
-  // #4071 第三轮复核（PLAYTEST2.md §2.2）抓到的最后一层：只写「落到旁边才买得到」
-  // 在逻辑上只说**必要**，读起来像**充分**。复核量了充分那一半：真停在书屋旁边的
-  // 34 次里 **21 次现金不够 26,000**（结算屏写着这句的 129 局里是 10/18），按钮根本按不下去。
-  // 也就是说这句话把「拿不到」的原因从位置换成了现金，而现金这一半没写。
-  // 所以把现金条件也说出来——它就是同一句的必要条件，不是新增承诺。
-  //
-  // 行数是量出来的，不是数出来的（复核的教训：等长 ≠ 等行）：
-  // support/headline-lines.mjs 在真实 360×640 容器（可用宽 340px）与更窄的 300px 下，
-  // 把这句、上一版 29 字句、复核建议句、以及一个 61 字的对照样一起量：
-  //   29 字 → 2 行、31 字 → 2 行、34 字 → 2 行、39 字 → 2 行、40 字（这句）→ 2 行、
-  //   61 字 → 3 行（对照样，证明这个探针真能量出行数差别）。
-  // 两个重开键仍在首屏（复核那张 seed 2 的真图：bottom 593.4 < 640）。
-  // #4071 第四轮 supervisor：上一版把「补给选接盘拿定步」写成了**唯一的路**。
-  // 实测（support/probe-other-packs.mjs，24 局 grow）：第 4 天**用普通骰子**也能在
-  // 19/23 局落到书屋旁边（平均 2.2 个点数命中），而且「穿过危险街」同样带定步。
-  // 所以定步是「更稳的一个办法」，不是前提；前提只有两个：落到旁边 + 手里有钱。
-  return `下一局第 ${market.availableFromDay ?? 4} 天书屋开售：落到旁边、手里有 ${money(market.price ?? 0)} 才买得到；带定步更稳。`;
+  if (human.alive === false) return '下局买店前先留现金付租，别把钱全花在开店上。';
+
+  const owner = state.players.find(q => q.id === state.properties?.[MARKET_PLOT]?.ownerId);
+  if (owner?.team === human.team) {
+    return `这局拿到了${market.name}。下局拿到后，先看有多少人停靠，再决定要不要加盖。`;
+  }
+  const day = market.availableFromDay ?? 1;
+  const route = `下局第 ${day} 天留够 ${money(market.price)}，补给可拿定步，试着落到书屋旁。`;
+  const visit = (state.slice?.marketVisits ?? []).find(v => ['shortCash', 'passed', 'occupied'].includes(v.outcome));
+  if (visit?.outcome === 'shortCash') {
+    return `这局到书屋时，现金不够 ${money(visit.price)}。下局先留够现金再去。`;
+  }
+  if (visit?.outcome === 'passed') {
+    return '这局你有钱买书屋，但没买。下局再有机会，看看买完还剩多少现金。';
+  }
+  if (visit?.outcome === 'occupied') {
+    return `这局到书屋时它已有主。${route}`;
+  }
+  if (state.slice?.marketVisits?.some(v => v.outcome === 'beforeSale')) {
+    return `这局曾到书屋旁，但那时还没开售。${route}`;
+  }
+  return `下局第 ${day} 天书屋开售。留 ${money(market.price)}，可用定步落到书屋旁。`;
 }
 
 export function sliceResults(state) {
@@ -1693,18 +1665,13 @@ export function sliceResults(state) {
   const winner=rank.find(p=>p.team===state.winnerTeam)??rank[0];
   const gap=assetsOf(state,winner)-assetsOf(state,human);
   const moments=sliceRecapMoments(state,human);
-  // #4030：结算屏在窄屏上是 519px 高的内嵌滚动容器（内容 985px），外层页面滚不动。
-  // 普通触摸路径下，玩家要先滑过排名表、这局回看、逐日差距、回本表，才能碰到
-  // 「复盘建议」（下一局最有用的那一句）。试玩里玩家是用脚本设 scrollTop 才看到它的。
-  // 所以把两样决定「要不要再来一局」的东西提到表格前面：
-  //   ① 复盘建议（一句，本局算出来的下一手）；② 下一局开局选择与按钮。
-  // 数字与文案一字不改，只改它们与长表格的先后 —— 屏幕上第一屏就能看到并直接点。
+  // One next move and both replay buttons come before the optional accounting.
   const advice = nextGameLine(state);
   const headline = recapHeadline(state);
   return `<h3>${winner.name} 的生意做到了最后</h3><p>${human.team===state.winnerTeam?'你赢了。':`你与获胜者相差 ${money(gap)} 资产。`}${human.alive === false?'你的资金耗尽，提前破产。':''}</p>
     ${headline ? `<p class="recap-headline" data-recap-headline>${headline}</p>` : ''}
-    ${advice ? `<p class="hint" data-next-game>复盘建议：${advice}</p>` : ''}
     ${nextOpeningChoice(state, human)}
+    ${advice ? `<details class="recap-account"><summary>查看复盘明细</summary><p class="hint" data-next-game>复盘建议：${advice}</p></details>` : ''}
     <table class="rank"><thead><tr><th>店主</th><th>资金</th><th>地产</th><th>总资产</th></tr></thead><tbody>${rank.map(p=>`<tr><td>${p.name}${p.alive === false?'（破产）':''}</td><td>${money(p.cash+p.deposit)}</td><td>${money(assetsOf(state,p)-p.cash-p.deposit)}</td><td>${money(assetsOf(state,p))}</td></tr>`).join('')}</tbody></table>
     ${moments.length ? `<section class="slice-recap" aria-labelledby="slice-recap-title"><h4 id="slice-recap-title">这局，你做了什么</h4>${moments.map(({day,text})=>`<p><b>第 ${day} 天</b> · ${text}</p>`).join('')}</section>` : ''}
     ${gapTurningLine(state)}

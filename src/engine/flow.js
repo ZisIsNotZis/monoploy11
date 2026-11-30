@@ -1,8 +1,8 @@
 // 异步回合引擎：一个游戏循环，按阶段 await；回合只在流程自然结束后推进。
 import { TUNING } from '../data/tuning.js';
 import { buildAdj, edgeUsable, isPlatformActive, nearestStable, pathWithin } from './board-v2.js';
-import { rentFor, buyPrice, buildCost, assetsOf, pay, log, bossRentMultiplier, incomeBonus, cheapestBuyable, cheapestAcquirable } from './economy.js';
-import { tickMap, mapExtraSteps, mapShopMultiplier } from './map-runtime.js';
+import { rentFor, buyPrice, buildCost, assetsOf, pay, log, bossRentMultiplier, incomeBonus, cheapestBuyable, cheapestAcquirable, shopPrice } from './economy.js';
+import { tickMap, mapExtraSteps } from './map-runtime.js';
 import { SUPPLIES, SLICE_CARDS } from '../data/slice.js';
 import { poolShareLine, roundsLine, paybackAccount, seasonTerms, seasonLength, roundsToRecover } from './payback.js';
 import { sliceTargetIds } from './insight.js';
@@ -661,6 +661,15 @@ export async function landingPhase(state, p, ui) {
   }
 }
 
+// Read the actual purchase window after movement and landing effects, not the
+// turn-start balance or arrival log (which can't show offer-time affordability).
+function noteMarketVisit(state, p, id, outcome, price) {
+  if (!state.slice || p.controller !== 'human' || id !== 'market') return;
+  const visit = { day: state.day, outcome, cash: p.cash, price };
+  (state.slice.marketVisits ??= []).push(visit);
+  return visit;
+}
+
 export async function groundPhase(state, p, ui) {
   // #1026：上游 landingPhase 会把人从医院/监狱格送到 facility 格并设 jail/hospital
   // （flow.js:524/:525），而 playTurn 紧接着无条件调用本函数。入狱/住院那一回合不该再结算
@@ -673,14 +682,24 @@ export async function groundPhase(state, p, ui) {
     const plot = state.map.plots.find(x => x.id === id);
     const pr = state.properties[id];
     if (!pr || !pr.ownerId) {
-      if(state.slice && state.day<(plot.availableFromDay??1)) {log(state,`${plot.name} 第 ${plot.availableFromDay} 天开售，现在先看好位置`);continue;}
-      if (await ui.ask({ type: 'buy', player: p, plot, price: buyPrice(state, id), level: pr?.level ?? 0, bigType: pr?.bigType ?? null })) {
+      if (state.slice && state.day < (plot.availableFromDay ?? 1)) {
+        noteMarketVisit(state, p, id, 'beforeSale');
+        log(state, `${plot.name} 第 ${plot.availableFromDay} 天开售，现在先看好位置`);
+        continue;
+      }
+      const price = buyPrice(state, id);
+      const visit = noteMarketVisit(state, p, id, p.cash < price ? 'shortCash' : 'offered', price);
+      const accepted = await ui.ask({ type: 'buy', player: p, plot, price, level: pr?.level ?? 0, bigType: pr?.bigType ?? null });
+      if (visit?.outcome === 'offered' && !accepted) visit.outcome = 'passed';
+      if (accepted) {
         buyPlot(state, p, id, plot);
+        if (visit && state.properties[id]?.ownerId === p.id) visit.outcome = 'bought';
         ui.render?.(state);
         if (ui.say) await ui.say(p, 'buy');
       }
       continue;
     }
+    noteMarketVisit(state, p, id, pr.ownerId === p.id ? 'owned' : 'occupied');
     const owner = state.players.find(q => q.id === pr.ownerId);
     if (p.god === '恶魔') {
       if (pr.level > 0) { pr.level -= 1; log(state, `${p.name} 的恶魔让 ${labelForPlot(state, id)} 降到 Lv.${pr.level}`); }
@@ -1009,11 +1028,7 @@ export async function shopFlow(state, p, ui, kind) {
     const a = await ui.ask({ type: kind, player: p, offers: state.shopOffer, bought, limit });
     if (!a || a.action === 'leave') break;
     const item = state.shopOffer[a.index]; if (!item) continue;
-    const energy = state.players.find(q => q.alive && q.team !== p.team && q.properties.some(id => state.properties[id]?.bigType === 'energy'));
-    const energyLv = energy ? Math.max(...energy.properties.map(id => state.properties[id]?.bigType === 'energy' ? state.properties[id].level : 0)) : 0;
-    let price = (kind === 'shop' ? Math.round(item.price * (p.talents.includes('shop_discount') ? 0.7 : 1)) : item.price) * mapShopMultiplier(state);
-    price = Math.round(price);
-    if (energyLv > 0 && kind !== 'research') price = Math.round(price * (1 + 0.12 * energyLv));
+    const price = shopPrice(state, p, item, kind);
     if (p.cash < price) continue;
     p.cash -= price; addCard(state, p, item.id); state.shopOffer.splice(a.index, 1); bought += 1;
     if (p.talents.includes('shop_extra_card')) addCard(state, p, randomCard(state.rng));

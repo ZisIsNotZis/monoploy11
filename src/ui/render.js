@@ -1,7 +1,7 @@
 import { TUNING } from '../data/tuning.js';
 import { CHARACTER_BY_ID } from '../data/characters.js';
 import { CARD_DEFS, current, PASSIVE } from '../engine/game.js?v=150';
-import { assetsOf, buyPrice, acquisitionPrice, rentFor } from '../engine/economy.js';
+import { assetsOf, buyPrice, acquisitionPrice, rentFor, shopPrice } from '../engine/economy.js';
 import { isPlatformActive } from '../engine/board-v2.js';
 import { CARD_DESC } from '../data/card-desc.js';
 import { svgIcon, tokenSvg, cardSvg, avatarSvg, structureSvg, obstacleSvg } from './icons.js?v=150';
@@ -997,7 +997,7 @@ function renderChoice(el, state, p, actions) {
       pending.type === 'merchant' ? `神秘人 ${state.shopBought}/${state.shopLimit}` : `研究所 ${state.shopBought}/${state.shopLimit}`;
     const key = pending.type;
     const offers = (state.shopOffer ?? []).map((item, i) => {
-      const price = pending.type === 'shop' && p.talents.includes('shop_discount') ? Math.round(item.price * 0.7) : item.price;
+      const price = shopPrice(state, p, item, key);
       const off = state.shopBought >= state.shopLimit ? 'disabled' : '';
       const name = CARD_DEFS[item.id]?.name ?? item.id;
       return `<button class="shop-card" data-${key}="${i}" ${off} title="${name}：${CARD_DESC[item.id] ?? ''}">

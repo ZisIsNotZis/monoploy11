@@ -1,0 +1,1477 @@
+{
+  "entry": "/index.html?slice=1&style=grow&seed=5",
+  "width": 360,
+  "height": 640,
+  "control": {
+    "bookshopVisitsOnDay4": [
+      {
+        "day": 4,
+        "outcome": "passed",
+        "cash": 34000,
+        "price": 26000
+      }
+    ],
+    "choicesOnDay4": [
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "supply",
+        "answer": "grow",
+        "options": [
+          {
+            "id": "grow",
+            "name": "把生意做大",
+            "cards": [
+              "worker",
+              "inflate"
+            ],
+            "desc": "翻修 + 旺季：升级自己的店，抓住几天收租窗口。"
+          },
+          {
+            "id": "take",
+            "name": "找机会接盘",
+            "cards": [
+              "buyland",
+              "remotedice"
+            ],
+            "desc": "收购 + 定步：买下关键位置，再选择落点。收购要留足现金。"
+          },
+          {
+            "id": "cross",
+            "name": "穿过危险街",
+            "cards": [
+              "close",
+              "remotedice"
+            ],
+            "desc": "停业 + 定步：压住一条街的租金，安全穿行或抢落点。"
+          }
+        ]
+      },
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "action",
+        "answer": {
+          "action": "card",
+          "index": 0
+        },
+        "hand": [
+          "worker",
+          "inflate"
+        ]
+      },
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "target",
+        "answer": "3,1",
+        "kind": "plot",
+        "plotIds": [
+          "3,1",
+          "4,1",
+          "9,9"
+        ],
+        "cardId": "worker"
+      },
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "action",
+        "answer": {
+          "action": "card",
+          "index": 0
+        },
+        "hand": [
+          "inflate"
+        ]
+      },
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "target",
+        "answer": "月色街",
+        "kind": "street",
+        "plotIds": [
+          "3,1",
+          "4,1",
+          "8,1",
+          "9,1",
+          "3,9",
+          "4,9",
+          "8,9",
+          "9,9",
+          "1,3",
+          "1,4"
+        ],
+        "cardId": "inflate"
+      },
+      {
+        "day": 4,
+        "position": "7,4",
+        "type": "action",
+        "answer": {
+          "action": "roll",
+          "dice": 1
+        },
+        "hand": []
+      },
+      {
+        "day": 4,
+        "position": "7,5",
+        "type": "direction",
+        "answer": "6,5",
+        "options": [
+          "6,5",
+          "8,5"
+        ]
+      },
+      {
+        "day": 4,
+        "position": "6,5",
+        "type": "buy",
+        "answer": false,
+        "plot": "market"
+      }
+    ]
+  },
+  "taps": [
+    {
+      "game": 1,
+      "type": "start",
+      "selector": "#startSlice",
+      "x": 90,
+      "y": 621.890625,
+      "text": "开一局街角生意"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 582.984375,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "target",
+      "answer": "3,1",
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "晨光街小店 街角店主 升完 2,000→4,000",
+      "selector": "#choice button[data-pick-plot=\"3,1\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "晨光街小店 街角店主 升完 2,000→4,000"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 582.984375,
+      "text": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "diceValue",
+      "answer": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "1 步晨光街茶铺：可买 8,000",
+      "selector": "#choice button[data-dice-choice=\"1\"]",
+      "x": 180,
+      "y": 599.109375,
+      "text": "1 步晨光街茶铺：可买 8,000"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "出发 · 固定 1 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 204.7265625,
+      "y": 511.8359375,
+      "text": "出发 · 固定 1 步"
+    },
+    {
+      "game": 1,
+      "day": 1,
+      "type": "buy",
+      "answer": true,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "买下",
+      "selector": "#choice button[data-act=\"buy\"]",
+      "x": 93,
+      "y": 608,
+      "text": "买下"
+    },
+    {
+      "game": 1,
+      "day": 2,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 511.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 2,
+      "type": "direction",
+      "answer": "5,2",
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "4,2",
+      "choice": "还剩 5 步，往哪走？",
+      "control": "向右共 2 个方向 · 可逐项查看晚风街茶铺：穿街高手 · 付租 4,000；街心书屋：第 4 天开售",
+      "selector": "#choice button[data-dir=\"5,2\"]",
+      "x": 180,
+      "y": 496.5625,
+      "text": "向右共 2 个方向 · 可逐项查看晚风街茶铺：穿街高手 · 付租 4,000；街心书屋：第 4 天开售"
+    },
+    {
+      "game": 1,
+      "day": 2,
+      "type": "direction",
+      "answer": "7,3",
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "7,2",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "向下街心书屋：第 4 天开售",
+      "selector": "#choice button[data-dir=\"7,3\"]",
+      "x": 180,
+      "y": 607.6328125,
+      "text": "向下街心书屋：第 4 天开售"
+    },
+    {
+      "game": 1,
+      "day": 3,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "7,4",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 582.984375,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 3,
+      "type": "target",
+      "answer": "晨光街",
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "7,4",
+      "choice": "旺季",
+      "control": "晨光街 你2间/对手0间 你8,400→16,800",
+      "selector": "#choice button[data-pick-street=\"晨光街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "晨光街 你2间/对手0间 你8,400→16,800"
+    },
+    {
+      "game": 1,
+      "day": 3,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "7,4",
+      "choice": "旺季",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 3,
+      "type": "direction",
+      "answer": "6,5",
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "7,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向左共 2 个方向 · 可逐项查看街道再往前：6 步后 西巷（机会买家 · 租 2,000）、医院（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"6,5\"]",
+      "x": 180,
+      "y": 488.6484375,
+      "text": "向左共 2 个方向 · 可逐项查看街道再往前：6 步后 西巷（机会买家 · 租 2,000）、医院（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "supply",
+      "answer": "grow",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "这三天，你想怎么做？",
+      "control": "把生意做大 · 现在可用：翻修3栋（单栋+2,000–11,200） · 旺季6条街（月色街各店租金合计：你+2,000）",
+      "selector": "#choice button[data-supply=\"grow\"]",
+      "x": 182,
+      "y": 353.6640625,
+      "text": "把生意做大 · 现在可用：翻修3栋（单栋+2,000–11,200） · 旺季6条街（月色街各店租金合计：你+2,000）"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "这三天，你想怎么做？",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 3 栋，单栋+2,000–11,200",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 3 栋，单栋+2,000–11,200"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "target",
+      "answer": "3,1",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "翻修",
+      "control": "晨光街小店 街角店主 升完 11,200→22,400",
+      "selector": "#choice button[data-pick-plot=\"3,1\"]",
+      "x": 93.75,
+      "y": 507,
+      "text": "晨光街小店 街角店主 升完 11,200→22,400"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "翻修",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "target",
+      "answer": "月色街",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "旺季",
+      "control": "月色街 你1间/对手0间 你2,000→4,000",
+      "selector": "#choice button[data-pick-street=\"月色街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "月色街 你1间/对手0间 你2,000→4,000"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "旺季",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "direction",
+      "answer": "4,4",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向上晨光街茶铺：你的店 Lv.1 · 停在这里可加盖 10,000再往前：5 步后 西巷（机会买家 · 租 2,800）；6 步后 晚风街（机会买家 · 租 2,000）；7 步后 晚风街（穿街高手 · 租 4,000）",
+      "selector": "#choice button[data-dir=\"4,4\"]",
+      "x": 180,
+      "y": 582.8515625,
+      "text": "向上晨光街茶铺：你的店 Lv.1 · 停在这里可加盖 10,000再往前：5 步后 西巷（机会买家 · 租 2,800）；6 步后 晚风街（机会买家 · 租 2,000）；7 步后 晚风街（穿街高手 · 租 4,000）"
+    },
+    {
+      "game": 1,
+      "day": 4,
+      "type": "build",
+      "answer": true,
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "4,2",
+      "choice": "加盖 小地产",
+      "control": "加盖",
+      "selector": "#choice button[data-act=\"build\"]",
+      "x": 93,
+      "y": 608,
+      "text": "加盖"
+    },
+    {
+      "game": 1,
+      "day": 5,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 5 / 16 天",
+      "position": "4,2",
+      "choice": "加盖 小地产",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 5,
+      "type": "direction",
+      "answer": "5,2",
+      "heading": "轮到你了 第 5 / 16 天",
+      "position": "4,2",
+      "choice": "还剩 6 步，往哪走？",
+      "control": "向右零工：随机收入，最多 3,000；街道再往前：9 步后 东巷（穿街高手 · 租 2,000）；10 步后 监狱（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"5,2\"]",
+      "x": 180,
+      "y": 590.9453125,
+      "text": "向右零工：随机收入，最多 3,000；街道再往前：9 步后 东巷（穿街高手 · 租 2,000）；10 步后 监狱（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 5,
+      "type": "direction",
+      "answer": "8,2",
+      "heading": "轮到你了 第 5 / 16 天",
+      "position": "7,2",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向右共 2 个方向 · 可逐项查看零工：随机收入，最多 3,000再往前：6 步后 东巷（穿街高手 · 租 2,000）；7 步后 监狱（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"8,2\"]",
+      "x": 180,
+      "y": 504.8359375,
+      "text": "向右共 2 个方向 · 可逐项查看零工：随机收入，最多 3,000再往前：6 步后 东巷（穿街高手 · 租 2,000）；7 步后 监狱（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 6,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 6 / 16 天",
+      "position": "10,2",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 6,
+      "type": "direction",
+      "answer": "10,6",
+      "heading": "轮到你了 第 6 / 16 天",
+      "position": "10,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向下零工：随机收入，最多 3,000再往前：4 步后 月色街（穿街高手 · 租 4,000）",
+      "selector": "#choice button[data-dir=\"10,6\"]",
+      "x": 180,
+      "y": 599.0390625,
+      "text": "向下零工：随机收入，最多 3,000再往前：4 步后 月色街（穿街高手 · 租 4,000）"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "supply",
+      "answer": "grow",
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "这三天，你想怎么做？",
+      "control": "把生意做大 · 现在可用：翻修2栋（单栋+2,000–5,600） · 旺季6条街（晨光街各店租金合计：你+16,800）",
+      "selector": "#choice button[data-supply=\"grow\"]",
+      "x": 182,
+      "y": 353.6640625,
+      "text": "把生意做大 · 现在可用：翻修2栋（单栋+2,000–5,600） · 旺季6条街（晨光街各店租金合计：你+16,800）"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "这三天，你想怎么做？",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 592.2421875,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "target",
+      "answer": "晨光街",
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "旺季",
+      "control": "晨光街 你2间/对手0间 你16,800→33,600",
+      "selector": "#choice button[data-pick-street=\"晨光街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "晨光街 你2间/对手0间 你16,800→33,600"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "旺季",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000–11,200",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000–11,200"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "target",
+      "answer": "4,1",
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "翻修",
+      "control": "晨光街茶铺 街角店主 升完 11,200→22,400",
+      "selector": "#choice button[data-pick-plot=\"4,1\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "晨光街茶铺 街角店主 升完 11,200→22,400"
+    },
+    {
+      "game": 1,
+      "day": 7,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 7 / 16 天",
+      "position": "10,8",
+      "choice": "翻修",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 8,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 8 / 16 天",
+      "position": "8,8",
+      "choice": "翻修",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 9,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 9 / 16 天",
+      "position": "7,8",
+      "choice": "翻修",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "supply",
+      "answer": "grow",
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "这三天，你想怎么做？",
+      "control": "把生意做大 · 现在可用：翻修1栋（单栋+2,000） · 旺季6条街（晨光街各店租金合计：你+22,400）",
+      "selector": "#choice button[data-supply=\"grow\"]",
+      "x": 182,
+      "y": 353.6640625,
+      "text": "把生意做大 · 现在可用：翻修1栋（单栋+2,000） · 旺季6条街（晨光街各店租金合计：你+22,400）"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "这三天，你想怎么做？",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 592.2421875,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "target",
+      "answer": "晨光街",
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "旺季",
+      "control": "晨光街 你2间/对手0间 你22,400→44,800",
+      "selector": "#choice button[data-pick-street=\"晨光街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "晨光街 你2间/对手0间 你22,400→44,800"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "旺季",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 1 栋，单栋+2,000",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 1 栋，单栋+2,000"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "target",
+      "answer": "9,9",
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "翻修",
+      "control": "月色街茶铺 街角店主 升完 2,000→4,000",
+      "selector": "#choice button[data-pick-plot=\"9,9\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "月色街茶铺 街角店主 升完 2,000→4,000"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "3,8",
+      "choice": "翻修",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 10,
+      "type": "direction",
+      "answer": "3,5",
+      "heading": "轮到你了 第 10 / 16 天",
+      "position": "2,5",
+      "choice": "还剩 1 步，往哪走？",
+      "control": "向右街道",
+      "selector": "#choice button[data-dir=\"3,5\"]",
+      "x": 180,
+      "y": 451.6015625,
+      "text": "向右街道"
+    },
+    {
+      "game": 1,
+      "day": 11,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 11 / 16 天",
+      "position": "3,5",
+      "choice": "还剩 1 步，往哪走？",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 11,
+      "type": "direction",
+      "answer": "4,4",
+      "heading": "轮到你了 第 11 / 16 天",
+      "position": "4,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向上晨光街茶铺：你的店 · 停业 · 不付租再往前：5 步后 西巷（机会买家 · 租 11,200）；6 步后 西巷（机会买家 · 租 22,400）、晚风街（机会买家 · 租 2,000）；7 步后 晚风街（穿街高手 · 租 4,000）",
+      "selector": "#choice button[data-dir=\"4,4\"]",
+      "x": 180,
+      "y": 582.8515625,
+      "text": "向上晨光街茶铺：你的店 · 停业 · 不付租再往前：5 步后 西巷（机会买家 · 租 11,200）；6 步后 西巷（机会买家 · 租 22,400）、晚风街（机会买家 · 租 2,000）；7 步后 晚风街（穿街高手 · 租 4,000）"
+    },
+    {
+      "game": 1,
+      "day": 12,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 12 / 16 天",
+      "position": "4,2",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 12,
+      "type": "direction",
+      "answer": "5,2",
+      "heading": "轮到你了 第 12 / 16 天",
+      "position": "4,2",
+      "choice": "还剩 6 步，往哪走？",
+      "control": "向右零工：随机收入，最多 3,000；街道再往前：9 步后 东巷（穿街高手 · 租 4,000）；10 步后 监狱（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"5,2\"]",
+      "x": 180,
+      "y": 590.9453125,
+      "text": "向右零工：随机收入，最多 3,000；街道再往前：9 步后 东巷（穿街高手 · 租 4,000）；10 步后 监狱（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 12,
+      "type": "direction",
+      "answer": "8,2",
+      "heading": "轮到你了 第 12 / 16 天",
+      "position": "7,2",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向右共 2 个方向 · 可逐项查看零工：随机收入，最多 3,000再往前：6 步后 东巷（穿街高手 · 租 4,000）；7 步后 监狱（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"8,2\"]",
+      "x": 180,
+      "y": 504.8359375,
+      "text": "向右共 2 个方向 · 可逐项查看零工：随机收入，最多 3,000再往前：6 步后 东巷（穿街高手 · 租 4,000）；7 步后 监狱（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "supply",
+      "answer": "grow",
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "这三天，你想怎么做？",
+      "control": "把生意做大 · 现在可用：翻修1栋（单栋+4,000） · 旺季6条街（晨光街各店租金合计：你+22,400）",
+      "selector": "#choice button[data-supply=\"grow\"]",
+      "x": 182,
+      "y": 353.6640625,
+      "text": "把生意做大 · 现在可用：翻修1栋（单栋+4,000） · 旺季6条街（晨光街各店租金合计：你+22,400）"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "这三天，你想怎么做？",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 592.2421875,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "target",
+      "answer": "晨光街",
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "旺季",
+      "control": "晨光街 你2间/对手0间 你22,400→44,800",
+      "selector": "#choice button[data-pick-street=\"晨光街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "晨光街 你2间/对手0间 你22,400→44,800"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "旺季",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 1 栋，单栋+4,000",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 1 栋，单栋+4,000"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "target",
+      "answer": "9,9",
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "翻修",
+      "control": "月色街茶铺 街角店主 升完 4,000→8,000",
+      "selector": "#choice button[data-pick-plot=\"9,9\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "月色街茶铺 街角店主 升完 4,000→8,000"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,2",
+      "choice": "翻修",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 13,
+      "type": "direction",
+      "answer": "9,5",
+      "heading": "轮到你了 第 13 / 16 天",
+      "position": "10,5",
+      "choice": "还剩 1 步，往哪走？",
+      "control": "向左街道",
+      "selector": "#choice button[data-dir=\"9,5\"]",
+      "x": 180,
+      "y": 451.6015625,
+      "text": "向左街道"
+    },
+    {
+      "game": 1,
+      "day": 14,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 14 / 16 天",
+      "position": "9,5",
+      "choice": "还剩 1 步，往哪走？",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 14,
+      "type": "direction",
+      "answer": "6,5",
+      "heading": "轮到你了 第 14 / 16 天",
+      "position": "7,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向左共 2 个方向 · 可逐项查看街道再往前：5 步后 西巷（机会买家 · 租 11,200）；6 步后 西巷（机会买家 · 租 5,600）、医院（失去 2 回合）",
+      "selector": "#choice button[data-dir=\"6,5\"]",
+      "x": 180,
+      "y": 504.8359375,
+      "text": "向左共 2 个方向 · 可逐项查看街道再往前：5 步后 西巷（机会买家 · 租 11,200）；6 步后 西巷（机会买家 · 租 5,600）、医院（失去 2 回合）"
+    },
+    {
+      "game": 1,
+      "day": 15,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 15 / 16 天",
+      "position": "4,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 1,
+      "day": 15,
+      "type": "direction",
+      "answer": "3,5",
+      "heading": "轮到你了 第 15 / 16 天",
+      "position": "4,5",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "向左共 2 个方向 · 可逐项查看街道再往前：2 步后 西巷（机会买家 · 租 11,200）；3 步后 西巷（机会买家 · 租 5,600）、医院（失去 2 回合）；5 步后 灯火街（穿街高手 · 租 2,000）；6 步后 灯火街（机会买家 · 租 2,000）",
+      "selector": "#choice button[data-dir=\"3,5\"]",
+      "x": 180,
+      "y": 488.6484375,
+      "text": "向左共 2 个方向 · 可逐项查看街道再往前：2 步后 西巷（机会买家 · 租 11,200）；3 步后 西巷（机会买家 · 租 5,600）、医院（失去 2 回合）；5 步后 灯火街（穿街高手 · 租 2,000）；6 步后 灯火街（机会买家 · 租 2,000）"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "supply",
+      "answer": "cross",
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "这三天，你想怎么做？",
+      "control": "穿过危险街 · 现在可用：停业随时可用（西巷各店租金合计：对手−16,800） · 定步随时可用",
+      "selector": "#choice button[data-supply=\"cross\"]",
+      "x": 182,
+      "y": 548.8203125,
+      "text": "穿过危险街 · 现在可用：停业随时可用（西巷各店租金合计：对手−16,800） · 定步随时可用"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "这三天，你想怎么做？",
+      "control": "停业整条街停租 2 天，旺季计时照走 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "停业整条街停租 2 天，旺季计时照走 · 点开比各街租金"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "target",
+      "answer": "西巷",
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "停业",
+      "control": "西巷 你0间/对手2间 对手16,800→0",
+      "selector": "#choice button[data-pick-street=\"西巷\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "西巷 你0间/对手2间 对手16,800→0"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "停业",
+      "control": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 592.2421875,
+      "text": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "diceValue",
+      "answer": 3,
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "定步",
+      "control": "3 步零工：随机收入，最多 3,000；经过发薪处 +4,000；西巷茶铺：机会买家 · 停业 · 不付租",
+      "selector": "#choice button[data-dice-choice=\"3\"]",
+      "x": 180,
+      "y": 589.75,
+      "text": "3 步零工：随机收入，最多 3,000；经过发薪处 +4,000；西巷茶铺：机会买家 · 停业 · 不付租"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "定步",
+      "control": "出发 · 固定 3 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 205.8359375,
+      "y": 607.8359375,
+      "text": "出发 · 固定 3 步"
+    },
+    {
+      "game": 1,
+      "day": 16,
+      "type": "direction",
+      "answer": "2,6",
+      "heading": "轮到你了 第 16 / 16 天",
+      "position": "2,5",
+      "choice": "还剩 3 步，往哪走？",
+      "control": "向下零工：随机收入，最多 3,000再往前：3 步后 灯火街（穿街高手 · 租 2,000）；4 步后 灯火街（机会买家 · 租 2,000）",
+      "selector": "#choice button[data-dir=\"2,6\"]",
+      "x": 180,
+      "y": 468.2890625,
+      "text": "向下零工：随机收入，最多 3,000再往前：3 步后 灯火街（穿街高手 · 租 2,000）；4 步后 灯火街（机会买家 · 租 2,000）"
+    },
+    {
+      "game": 1,
+      "type": "replay",
+      "selector": "[data-replay=\"same\"]",
+      "x": 93.5,
+      "y": 480.65625,
+      "text": "沿用本局规则"
+    },
+    {
+      "game": 2,
+      "type": "start",
+      "selector": "#startSlice",
+      "x": 90,
+      "y": 621.890625,
+      "text": "开一局街角生意"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "",
+      "control": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 582.984375,
+      "text": "翻修免费升己方一栋已建店 1 级（最高 3 级）· 现在可升 2 栋，单栋+2,000"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "target",
+      "answer": "3,1",
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "晨光街小店 街角店主 升完 2,000→4,000",
+      "selector": "#choice button[data-pick-plot=\"3,1\"]",
+      "x": 93.75,
+      "y": 556,
+      "text": "晨光街小店 街角店主 升完 2,000→4,000"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "翻修",
+      "control": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 582.984375,
+      "text": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "diceValue",
+      "answer": 1,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "1 步晨光街茶铺：可买 8,000",
+      "selector": "#choice button[data-dice-choice=\"1\"]",
+      "x": 180,
+      "y": 599.109375,
+      "text": "1 步晨光街茶铺：可买 8,000"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "3,2",
+      "choice": "定步",
+      "control": "出发 · 固定 1 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 204.7265625,
+      "y": 511.8359375,
+      "text": "出发 · 固定 1 步"
+    },
+    {
+      "game": 2,
+      "day": 1,
+      "type": "buy",
+      "answer": true,
+      "heading": "轮到你了 第 1 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "买下",
+      "selector": "#choice button[data-act=\"buy\"]",
+      "x": 93,
+      "y": 608,
+      "text": "买下"
+    },
+    {
+      "game": 2,
+      "day": 2,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "4,2",
+      "choice": "购买 小地产 Lv.1（无主已建）",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 61.8515625,
+      "y": 511.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 2,
+      "day": 2,
+      "type": "direction",
+      "answer": "5,2",
+      "heading": "轮到你了 第 2 / 16 天",
+      "position": "4,2",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "向右共 2 个方向 · 可逐项查看街心书屋：第 4 天开售再往前：3 步后 晚风街（机会买家 · 租 2,000）；4 步后 晚风街（穿街高手 · 租 4,000）",
+      "selector": "#choice button[data-dir=\"5,2\"]",
+      "x": 180,
+      "y": 521.0234375,
+      "text": "向右共 2 个方向 · 可逐项查看街心书屋：第 4 天开售再往前：3 步后 晚风街（机会买家 · 租 2,000）；4 步后 晚风街（穿街高手 · 租 4,000）"
+    },
+    {
+      "game": 2,
+      "day": 3,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 0
+      },
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "6,2",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金",
+      "selector": "#cards button[data-card=\"0\"]",
+      "x": 64,
+      "y": 582.984375,
+      "text": "旺季整条街租翻倍 3 天，对手可封租 · 点开比各街租金"
+    },
+    {
+      "game": 2,
+      "day": 3,
+      "type": "target",
+      "answer": "晨光街",
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "6,2",
+      "choice": "旺季",
+      "control": "晨光街 你2间/对手0间 你8,400→16,800",
+      "selector": "#choice button[data-pick-street=\"晨光街\"]",
+      "x": 200,
+      "y": 367.609375,
+      "text": "晨光街 你2间/对手0间 你8,400→16,800"
+    },
+    {
+      "game": 2,
+      "day": 3,
+      "type": "action",
+      "answer": {
+        "action": "roll",
+        "dice": 1
+      },
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "6,2",
+      "choice": "旺季",
+      "control": "掷骰 · 1–6 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 214.1484375,
+      "y": 607.8359375,
+      "text": "掷骰 · 1–6 步"
+    },
+    {
+      "game": 2,
+      "day": 3,
+      "type": "direction",
+      "answer": "7,3",
+      "heading": "轮到你了 第 3 / 16 天",
+      "position": "7,2",
+      "choice": "还剩 2 步，往哪走？",
+      "control": "向下街心书屋：第 4 天开售",
+      "selector": "#choice button[data-dir=\"7,3\"]",
+      "x": 180,
+      "y": 607.6328125,
+      "text": "向下街心书屋：第 4 天开售"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "supply",
+      "answer": "take",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "7,4",
+      "choice": "这三天，你想怎么做？",
+      "control": "找机会接盘 · 现在可用：收购5块（每块10,000–20,000） · 定步随时可用",
+      "selector": "#choice button[data-supply=\"take\"]",
+      "x": 182,
+      "y": 451.2421875,
+      "text": "找机会接盘 · 现在可用：收购5块（每块10,000–20,000） · 定步随时可用"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "action",
+      "answer": {
+        "action": "card",
+        "index": 1
+      },
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "7,4",
+      "choice": "这三天，你想怎么做？",
+      "control": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来",
+      "selector": "#cards button[data-card=\"1\"]",
+      "x": 174,
+      "y": 592.2421875,
+      "text": "定步本回合走几步由你选 · 1–6 步各自落到哪，点开就列出来"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "diceValue",
+      "answer": 2,
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "7,4",
+      "choice": "定步",
+      "control": "2 步街心书屋：可买 26,000；街道",
+      "selector": "#choice button[data-dice-choice=\"2\"]",
+      "x": 180,
+      "y": 598.265625,
+      "text": "2 步街心书屋：可买 26,000；街道"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "action",
+      "answer": {
+        "action": "roll"
+      },
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "7,4",
+      "choice": "定步",
+      "control": "出发 · 固定 2 步",
+      "selector": "#dice button[data-roll=\"1\"]",
+      "x": 204.7265625,
+      "y": 523.3359375,
+      "text": "出发 · 固定 2 步"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "direction",
+      "answer": "6,5",
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "7,5",
+      "choice": "还剩 1 步，往哪走？",
+      "control": "向左共 2 个方向 · 可逐项查看街心书屋：可买 26,000",
+      "selector": "#choice button[data-dir=\"6,5\"]",
+      "x": 180,
+      "y": 537.7109375,
+      "text": "向左共 2 个方向 · 可逐项查看街心书屋：可买 26,000"
+    },
+    {
+      "game": 2,
+      "day": 4,
+      "type": "buy",
+      "answer": true,
+      "heading": "轮到你了 第 4 / 16 天",
+      "position": "6,5",
+      "choice": "购买 书店 Lv.2（无主已建）",
+      "control": "买下",
+      "selector": "#choice button[data-act=\"buy\"]",
+      "x": 93,
+      "y": 608,
+      "text": "买下"
+    }
+  ],
+  "errors": [],
+  "firstSetup": {
+    "seed": 5,
+    "style": "grow",
+    "opening": "contested"
+  },
+  "opening": {
+    "text": "街心书屋第 4 天开售：带 26,000 停在它旁边。当天补给选「接盘」拿定步，普通骰也能走到。",
+    "visible": true,
+    "y": [
+      400.796875,
+      439.171875
+    ],
+    "panel": [
+      373.609375,
+      442.6875
+    ]
+  },
+  "result": {
+    "headline": {
+      "text": "这局曾到书屋旁，但那时还没开售。下局第 4 天留够 26,000，补给可拿定步，试着落到书屋旁。",
+      "visible": true,
+      "y": [
+        286.984375,
+        330.484375
+      ]
+    },
+    "replay": [
+      {
+        "text": "沿用本局规则",
+        "visible": true,
+        "y": [
+          456.65625,
+          504.65625
+        ]
+      },
+      {
+        "text": "试试开门营业（实验）",
+        "visible": true,
+        "y": [
+          456.65625,
+          504.65625
+        ]
+      }
+    ],
+    "accountingClosed": true,
+    "choiceScroll": 0
+  },
+  "secondSetup": {
+    "seed": 6,
+    "style": "grow",
+    "opening": "contested"
+  },
+  "secondOffer": "售价 26,000 · 买完剩 8,000 · 对手停到这间付你 4,000",
+  "purchase": "街角店主 买下 街心书屋（支付 26000）；现在别人踩到这格要付你 4,000",
+  "ok": true
+}

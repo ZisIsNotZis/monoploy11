@@ -45,7 +45,7 @@ test('开售前的提示要说出玩家能做的那一步（补给/定步），�
   s.day = 2;
   const html = render(s);
   assert.match(html, /第 4 天开售/, '应提示开售日');
-  assert.match(html, /补给|定步/, `提示要点名可执行的动作：${html}`);
+  assert.match(html, /当天补给选「接盘」拿定步/, `要在同一句里交代哪天、在哪选到定步：${html}`);
   assert.doesNotMatch(html, /抢位置/, `「抢位置」在引擎里没有对应动作：${html}`);
   assert.doesNotMatch(html, /定步[^。]{0,20}才落得到/,
     `定步不能写成落到的前提：普通骰子也能落到（${html}）`);

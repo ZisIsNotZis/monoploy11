@@ -1,7 +1,17 @@
 import { TUNING } from '../data/tuning.js';
-import { mapRentMultiplier } from './map-runtime.js';
+import { mapRentMultiplier, mapShopMultiplier } from './map-runtime.js';
 
 export const teamOf = (p) => p.team;
+
+// The displayed quote and the deduction share the same rounding order.
+export function shopPrice(state, buyer, item, kind) {
+  const base = kind === 'shop' ? Math.round(item.price * (buyer.talents.includes('shop_discount') ? 0.7 : 1)) : item.price;
+  const price = Math.round(base * mapShopMultiplier(state));
+  if (kind === 'research') return price;
+  const energy = state.players.find(q => q.alive && q.team !== buyer.team && q.properties.some(id => state.properties[id]?.bigType === 'energy'));
+  const level = energy ? Math.max(...energy.properties.map(id => state.properties[id]?.bigType === 'energy' ? state.properties[id].level : 0)) : 0;
+  return level > 0 ? Math.round(price * (1 + 0.12 * level)) : price;
+}
 
 export function ownsStreet(state, team, street) {
   return Object.entries(state.properties)

@@ -57,7 +57,7 @@ export const MACHINE = variant(GRAND_HOTEL, {
 
 export const NIGHT = variant(GRAND_HOTEL, {
   id: 'night', name: '不夜天',
-  intro: '奇数天夜市开放，偶数天宵禁；白天和夜晚租金不同。',
+  intro: '偶数天宵禁，两段路封一天。奇数天：租金 ×1.2、商店价格 ×0.9；偶数天：租金 ×0.9、商店价格 ×1.15。',
   initial: baseInitial,
   mechanic: { id: 'night', rentDay: 1.2, rentNight: 0.9 },
   zones: [{ id: 'market', x: 10, y: 6, w: 7, h: 7, color: 'rgba(160,100,50,.11)' }],
@@ -104,7 +104,7 @@ export const FESTIVAL = variant(GRAND_HOTEL, {
 
 export const MUSIC = variant(GRAND_HOTEL, {
   id: 'music', name: '音乐之都',
-  intro: '全场共享节拍；每 4 回合强拍，下一次移动 +1 格。',
+  intro: '第 4、8、12…天是强拍日，移动步数 +1；跳过回合或停留时不加。',
   initial: baseInitial,
   mechanic: { id: 'music', beatEvery: 4, extraSteps: 1 },
 });
