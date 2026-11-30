@@ -436,6 +436,15 @@ $ git push origin HEAD:refs/heads/master
 $ git ls-remote origin master        # 推后，两次一致
 3922132e8e1691302ad38c0187504d82878c3141	refs/heads/master
 3922132e8e1691302ad38c0187504d82878c3141	refs/heads/master
+
+# 再推两次（都只改文档：先补推送回执，再补「14 不是不变下界」的并行竞态说明）
+$ git ls-remote origin master        # 推前，两次一致
+3922132e8e1691302ad38c0187504d82878c3141	refs/heads/master
+$ git push origin HEAD:refs/heads/master
+   3922132..34a658e  HEAD -> master
+$ git ls-remote origin master        # 推后，两次一致
+34a658e0896c0dca4c8e7f328adf4866ed2cde2b	refs/heads/master
+34a658e0896c0dca4c8e7f328adf4866ed2cde2b	refs/heads/master
 ```
 
 - 引用提交对象而不是分支头（`master` 会继续移动）：
