@@ -78,22 +78,36 @@ async function collect(style, seed) {
       if (prompt.type === 'direction' && prompt.player?.controller === 'human') {
         const me = prompt.player;
         const html = root.choice.innerHTML;
-        const btns = [...html.matchAll(/<button class="route-choice"[^>]*>([\s\S]*?)<\/button>/g)].map(m => strip(m[1])
+        // #4355c：「再往前」已从按钮里移到并列的 .route-ahead 折叠区，
+        // 所以每条选项要取「按钮 + 它后面的折叠区」整块，否则代价覆盖判据会变成全 0（假绿）。
+        // 同时单独抽出按钮里的 <span>（本回合落点那一行）：它没被折叠，里面的「付租 N」
+        // 也是一条真实上屏的代价，不把它算进去会把大部分帧误判成「代价被藏」。
+        const blocks = [...html.matchAll(/<div class="route-option">([\s\S]*?)<\/div>/g)].map(m => m[1]);
+        const primaries = blocks.map(b => strip(/<span>([\s\S]*?)<\/span>/.exec(b)?.[1] ?? ''));
+        const btns = [...html.matchAll(/<button class="route-choice"[^>]*>([\s\S]*?)<\/button>\s*(?:<details class="route-ahead">([\s\S]*?)<\/details>)?/g)].map(m => strip(
           // #719 D1：重文帧会在正文后追一句「下回合能往 X · 挨着 Y」。
           // 它属于“区分两条路”的补充信息，不是 outlook 条目；不剥掉会被当成
           // 最后一个代价条目的尾巴，把“代价是否可见”的数算错（实测误报 2 格）。
           // 只改解析，不改判据阈值。
-          .replace(/\s*下回合能往[\s\S]*$/, ''));
+          // #4355c：只能从**按钮那段**里剥；折叠区现在排在它后面，
+          // 对整块做剥会连带吃掉整段沿途信息（实测覆盖率假跌到 88.9%）。
+          String(m[1]).replace(/\s*下回合能往[\s\S]*$/, '') + (m[2] ?? '')));
         for (let k = 0; k < btns.length; k++) {
           // #710 新格式：「再往前：3 步后 A、B；5 步后 C」。
           // 判据语义不变：抽出所有条目，检查代价是否全在、是否排第一。
-          const emM = /再往前：([\s\S]*)$/.exec(btns[k]);
+          // #4355c：「再往前」已折进 <details>，正文仍是同一串「N 步后 …」；
+          // 判断语义不变（代价是否全在、是否排第一），只换定位前缀。
+          // #4355c：第一行（本回合真停的那格与当场付多少）现在是主信息，
+          // 它自己就写着「付租 N」；它没被折叠，所以同样算「显示里」。
+          // 不把第一行算进去会把 83% 的帧误判成「代价被藏」（实测）。
+          const primary = primaries[k] ?? '';
+          const emM = /再往前能碰到什么([\s\S]*)$/.exec(btns[k]);
           const shown = emM
             ? emM[1].split('；').map(g => g.replace(/\s*…还有\s*\d+\s*组\s*$/, '').replace(/^\s*\d+\s*步后\s*/, ''))
                 .flatMap(g => g.split('、')).map(x => x.trim()).filter(Boolean)
             : [];
           const full = routePreview(s, me, me.position, prompt.options[k], prompt.remainingSteps ?? 0).outlook;
-          rows.push({ shown, full, btnText: btns.join(' ') });
+          rows.push({ shown, primary: primary.trim(), full, btnText: btns.join(' ') });
         }
       }
       s.pending = null; s.mapPick = null;
@@ -112,8 +126,10 @@ test('截断时不得把代价（对手已建未停业）挤到显示外', async
       const costTotal = r.full.filter(isCost).length;
       if (costTotal === 0 || costTotal > 4) continue;  // 代价>4 时本单明确豁免（要另报）
       checked++;
-      const costShown = r.shown.filter(isCost).length;
+      const costShown = r.shown.filter(isCost).length
+        + (isCost(r.primary ?? '') ? 1 : 0);
       if (costShown < costTotal) {
+        // 第一行里当场就付的那笔也算可见（它没被折叠）
         bad++;
         examples.push({ key: `${style}/${seed}`, shown: r.shown, full: r.full });
       }
@@ -139,7 +155,26 @@ test('有代价时，代价必须出现在显示里（新排序：depth 优先�
       if (!costAll.length) continue;
       checked++;
       allTotal += costAll.length;
-      const vis = costAll.filter(c => r.shown.includes(c)).length;
+      // #4355c：第一行现在讲「本回合真停在哪、当场付多少」。它与 outlook 条目的文字不同
+      // （「付租 2,800」vs「晚风街（机会买家 · 租 2,800）」），但金额是同一个数，
+      // 所以按金额认它：这一笔确实写在了没被折叠的那一行上。
+      // 只用金额认会撞车：两条不同的街可以同租（实测灯火街与晚风街都是 5,600），
+      // 那样会把「被概括的那条」当成已显示（实测多算 1 格）。所以按「街名 + 金额」认。
+      const key = e => {
+        const name = /^([^（]+)（/.exec(e)?.[1] ?? '';
+        const amount = (/(?:租|付租)\s*([\d,]+)/.exec(e)?.[1] ?? '').replace(/,/g, '');
+        return amount ? `${name}|${amount}` : '';
+      };
+      const shownKeys = new Set((r.shown ?? []).map(key).filter(Boolean));
+      const primary = String(r.primary ?? '');
+      const primaryAmounts = [...primary.matchAll(/(?:付租|租)\s*([\d,]+)/g)].map(m => m[1].replace(/,/g, ''));
+      const vis = costAll.filter(c => {
+        if (shownKeys.has(key(c))) return true;
+        const name = /^([^（]+)（/.exec(c)?.[1] ?? '';
+        const amount = (/(?:租|付租)\s*([\d,]+)/.exec(c)?.[1] ?? '').replace(/,/g, '');
+        // 第一行写的是店名（西巷茶铺），outlook 写街名（西巷）——允许前缀匹配
+        return !!amount && primaryAmounts.includes(amount) && name && primary.includes(name);
+      }).length;
       shownTotal += vis;
       // 被概括的数量，必须与文案里的“还有 N 条”一致
       const hidden = costAll.length - vis;

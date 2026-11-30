@@ -55,6 +55,7 @@ test('route choice panel renders both directions with distinct text', () => {
   assert.notEqual(buttons[0], buttons[1], r.choice.innerHTML);
   assert.match(r.choice.innerHTML, /向右/);
   assert.match(r.choice.innerHTML, /向下/);
-  // #710 文案从「再往前可达：」改为「再往前：N 步后 …」（带步数分组）。
-  assert.match(r.choice.innerHTML, /再往前：/);
+  // #710 文案从「再往前可达：」改为「N 步后 …」（带步数分组）；
+  // #4355c 起它折在 <details class="route-ahead"> 里，默认收起但仍在 DOM（点开可读）。
+  assert.match(r.choice.innerHTML, /<details class="route-ahead">[\s\S]*?再往前能碰到什么[\s\S]*?\d+ 步后/);
 });

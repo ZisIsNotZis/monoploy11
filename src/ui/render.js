@@ -946,6 +946,7 @@ function renderChoice(el, state, p, actions) {
       }).join('；');
       return `<button class="route-choice festival-route" data-dir="${id}"><b>${direction(id)}</b><span>${detail}</span></button>`;
     };
+    const aheadById = new Map();
     const routeLabel = id => {
       const preview = routePreview(state, p, p.position, id, pending.remainingSteps ?? 0);
       // 措辞只说「再往前可达」，不说「本回合还会走到」：最后一步时这只是后续布局。
@@ -1006,10 +1007,18 @@ function renderChoice(el, state, p, actions) {
       // depth 是相对 clone（第一落点）的步数；对玩家说“N 步后”时把第一落点算作第 1 步。
       const aheadText = chosenGroups.map(g => `${g.depth} 步后 ${g.items.map(x => x.entry).join('、')}`).join('；');
       const tail = costOverflow ? `（${costOverflow}）` : '';
-      const ahead = aheadText
-        ? `<em>再往前：${aheadText}${tail}</em>`
-        : '';
-      return `<span>${preview.text || '一路街道，没有店铺'}</span>${ahead}`;
+      // #4355c：真人（360×640）在岔路上读到的是「即时落点＋四五个后续位置」堆在一起，
+      // 「这一回合会停在哪儿、当场付/收多少」被淹在下面（实测 189 个真实岔路帧：
+      // 第一行均 23–48 字，而「再往前」均 65.8 字，近半数帧超过 60 字且最长 158 字）。
+      // 现在第一行只讲本回合落点；「再往前」折进 <details>，默认收起、点开仍在。
+      // 不删信息：判据仍要求它带着金额/状态，只是不再挡在第一行前面。
+      // #4355c：<details> 不能嵌在 <button> 里（点开摘要会顺带选中方向，也是非法结构）。
+      // 折叠区改成按钮的兄弟节点，与按钮同在一个 .route-option 里；
+      // 这里只把它的 HTML 存起来，拼装交给下面的 routeBlock。
+      if (aheadText) {
+        aheadById.set(id, `<details class="route-ahead"><summary>再往前能碰到什么</summary><em>${aheadText}${tail}</em></details>`);
+      }
+      return `<span>${preview.text || '一路街道，没有店铺'}</span>`;
     };
     // #719 D1：实测 345 个真实 direction 帧里有 15 帧，两个选项的落点说明**逐字相同**
     // （例 grow/seed=5 第1天 从 7,2 出发：向左与向下都写「街心书屋：第 4 天开售」）。
@@ -1020,9 +1029,14 @@ function renderChoice(el, state, p, actions) {
     // 真浏览器里主线程被卡死、页面不响应（实测所有 CDP evaluate 超时）。
     // 这里只算一次、缓存起来。
     const bodyCache = new Map();
+    // #4355c：现在玩家在屏上比较的是**第一行**（本回合落点），「再往前」已收进折叠区。
+    // 所以「两条路是不是同一句话」也必须按第一行判，不能拿整块（含折叠区）算 ——
+    // 那样几乎永远不算重文，补区分句的支路就变成了死代码。
     const flatBody = x => {
       if (!bodyCache.has(x)) {
-        bodyCache.set(x, String(routeLabel(x)).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
+        const html = String(routeLabel(x));
+        const first = /<span>([\s\S]*?)<\/span>/.exec(html)?.[1] ?? html;
+        bodyCache.set(x, first.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
       }
       return bodyCache.get(x);
     };
@@ -1047,7 +1061,18 @@ function renderChoice(el, state, p, actions) {
       return bits.length ? `<em>${bits.join(' · ')}</em>` : '';   // 都算不出就不编（C1）
     };
     const festivalFork = pending.remainingSteps > 0 && activeFestivalZone(state.map);
-    html = festivalFork ? box(`还剩 ${pending.remainingSteps} 步，往哪走？`, `<p class="hint">按当前路况，比较停下时要付的租金。</p>${pending.options.map(festivalRoute).join('')}`) : box(pending.remainingSteps>0?`还剩 ${pending.remainingSteps} 步，往哪走？`:'下回合朝哪走？', `<p class="hint">直接点地图上高亮的路面${state.slice?'，或选下面的路线。':''}</p>${state.slice?pending.options.map((id, index)=>`<button class="route-choice" data-dir="${id}"><b>${direction(id)}${index===0 && pending.options.length===2 ? '<small class="route-inline-more">共 2 个方向 · 可逐项查看</small>' : ''}</b>${routeLabel(id)}${tieHint(id)}</button>`).join(''):''}`);
+    // #4355c：每条路线 = 一个可点的按钮（只含本回合落点）＋ 一个并列的折叠区（沿途）。
+    // 按钮必须先算好，才能把 aheadById 里的内容挂到它旁边。
+    const routeBlock = id => {
+      const label = routeLabel(id);
+      const ahead = aheadById.get(id) ?? '';
+      // route-inline-more 保留原样：它只在 (320..420 宽 且 ≤500 高) 且按钮聚焦时可见，
+      // 是「共 2 个方向 · 可逐项查看」的窄屏提示（#3264 钉住了它不可见的前提）。
+      const more = pending.options.indexOf(id) === 0 && pending.options.length === 2
+        ? '<small class="route-inline-more">共 2 个方向 · 可逐项查看</small>' : '';
+      return `<div class="route-option"><button class="route-choice" data-dir="${id}"><b>${direction(id)}${more}</b>${label}${tieHint(id)}</button>${ahead}</div>`;
+    };
+    html = festivalFork ? box(`还剩 ${pending.remainingSteps} 步，往哪走？`, `<p class="hint">按当前路况，比较停下时要付的租金。</p>${pending.options.map(festivalRoute).join('')}`) : box(pending.remainingSteps>0?`还剩 ${pending.remainingSteps} 步，往哪走？`:'下回合朝哪走？', `<p class="hint">直接点地图上高亮的路面${state.slice?'，或选下面的路线。':''}</p>${state.slice?pending.options.map(routeBlock).join(''):''}`);
   } else if (pending.type === 'bank') {
     const cash = p?.cash ?? 0;
     const total = cash + (p?.deposit ?? 0);
