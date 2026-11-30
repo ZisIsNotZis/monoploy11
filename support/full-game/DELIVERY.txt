@@ -622,6 +622,9 @@ tool support/compare/af-variant-inject.js
 # （含 29 个产品模块），少于 30 个就 FAIL —— 递归被绕开时红，而不是安静地绿。
 # 不在清单里就会变成「只在我这台机器上能重跑」，而那正是 #3319 判成不可核对的理由。
 tool support/compare-entry-smoke.py
+# #4579：冒烟只证「资源取得到」。这条打开真浏览器，证「JS 真的起来了」——
+# 8001 曾因两个 404 整页 JS 不执行，而冒烟那时绿在 HTTP 层。
+tool support/compare-entry-render.mjs
 # #3322 的结论与验收记录。判别力那段记的是改之前实测到的旧行为；
 # 在旧实现上重演问题的专用脚本只服务那一轮取证，不入发布树。
 doc  docs/evidence/RESULT-3322.md

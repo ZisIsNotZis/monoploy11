@@ -44,8 +44,14 @@
      '/src/engine/map-runtime.js',
 ```
 
-三路读数（`chrome-headless-shell`，`--dump-dom`，同一份探针 `.scratch/4579/check8001.mjs`；
-判据是 `class="setup-player"` 行数 —— 那几行是 `src/main.js` 执行后建的，静态 HTML 里没有）：
+三路读数由**入库的量具** `support/compare-entry-render.mjs` 取（`--dump-dom`，判据是
+`class="setup-player"` 行数 —— 那几行是 `src/main.js` 执行后建的，静态 HTML 里一次都不出现，
+量具开跑前先验这一条）：
+
+```bash
+CHROME=<headless-shell> node support/compare-entry-render.mjs <tree> /
+SERVER=serve.py CHROME=<headless-shell> node support/compare-entry-render.mjs <tree> /   # 量 8000
+```
 
 | 入口 | 树 | DOM | `.setup-player` | 服务端 404 |
 | --- | --- | --- | --- | --- |
@@ -54,6 +60,8 @@
 | 8001 `serve-variant.py`（修后） | 本片 | 19841 B | **4** | 0 |
 
 修后 8001 与 8000 **逐字节同形**（19,841 B / 4 setup 行 / 3 个起手选项）。
+这条量具在 `04f1c6b` 上 **退出码 1**（`setup-players=0` + 两条 404 原文），
+在本片与 8000 上 **退出码 0**；它只证「JS 起来了」，不证能开一局（页尾自己写着这句）。
 
 仓库自带的入口冒烟 `python3 -B support/compare-entry-smoke.py`（它的判据是「顺着页面
 真实引用递归、少一个文件就红」）：
@@ -149,7 +157,7 @@
 node --test --test-concurrency=1 'test/*.test.js'
 node --test --test-concurrency=1 test/serve-variant-allowlist.test.js
 python3 -B support/compare-entry-smoke.py
-CHROME=... node --check8001-equivalent.mjs <tree> /    # 探针见 .scratch/4579/check8001.mjs（不入库）
+CHROME=... node support/compare-entry-render.mjs <tree> /    # 页面 JS 到底跑没跑（退出码 0/1/2）
 ```
 
 ---
@@ -170,7 +178,36 @@ affb45ded4dd2cee1705c3e11e31e489f19ef922	refs/heads/master
 
 ---
 
-## 七、没做完 / 不能粉饰
+## 七、同症状、另一个病因：从 DELIVERY.txt 建出来的树，两个入口都是白屏
+
+把这次入库的量具 `support/compare-entry-render.mjs` 拿去跑**从 `DELIVERY.txt` 建出的树**
+（`CLEAN_KEEP=1 python3 -B support/full-game/clean-checkout.py`）时，它出红 ——
+与第二节同一形状（6,736 B / `setup-players=0` / 两个 404），**但病因不同**：
+
+```
+GET /src/engine/operate.js          404  -> not-in-tree（这棵树里没有这个文件）
+GET /src/engine/festival-preview.js 404  -> not-in-tree
+```
+
+- 白名单已经登记了这两个名字（本次修的就是这一行），服务端也没拦 ——
+  **是清单没把它们带过来**。`clean-checkout.py` 只拷 `DELIVERY.txt` 点名的文件，
+  而 `src/engine/operate.js`、`src/engine/festival-preview.js`、`src/engine/rent-gap.js`
+  三个**产品文件**在清单里一条都没有（`check-delivery.py` 的 25 个问题里这三条正是
+  `shipped but not in DELIVERY.txt`）。
+- 后果是**两个入口都白屏**：8000（生产）与 8001（对照）在同一棵树上都是 6,736 B / 0 行。
+  也就是说从清单重建出的交付物**开不了局**，不只是对照臂 —— `node --test` 也是
+  `ERR_MODULE_NOT_FOUND: flow.js imported from … /src/engine/operate.js`。
+- 它与本片的修法**不是同一件事**：本片修的是「文件在、服务端不发」；这一条是「服务端肯发、
+  但这棵树里没有」。量具现在把两种病因分开打印（`blocked` vs `not-in-tree`），
+  因为我第一版对两者都写「白名单与 import 图不一致」——**那正是这个仓反复在说的病：
+  一个红项指错方向，下一个人的修法就会修错地方。**
+- **为什么本轮不修**：修它要把三行 `lock` 写进 `DELIVERY.txt`，而 `lock` 行的语义是
+  「sha256 在当前锁（`slice-entry-3412.sha256`）里钉死」，那个锁只有 36 个文件、不含这三个。
+  于是「登记」与「封印」被同一条规则绑在一起，绕开只有两条路（改锁的语义，或改锁文件），
+  都是**动已发布字节封印**的决定，不该由我在一个补白名单的提交里顺手做。
+  这里只把它量出来、写下来，留在开放项；判据（量具）已经入库，下一个人一跑就能看见。
+
+## 八、没做完 / 不能粉饰
 
 1. **19,200→14,200 那一帧仍未复现。** 机制已定位（`economy.js` 的
    `fromCash = Math.min(from.cash, amount)`：付租方现金不足时实付被截断；`payback.js:14`
@@ -182,7 +219,7 @@ affb45ded4dd2cee1705c3e11e31e489f19ef922	refs/heads/master
 3. **整局体验与真机部署未收口**：本轮所有读数都是本机 HTTP + `chrome-headless-shell`。
 4. **两条平局的 360 实拍**未补。
 
-## 八、边界（本轮没碰）
+## 九、边界（本轮没碰）
 
 日志 120/400 行上限、`test/log-window-neighbour.test.js`、宽屏与真人读屏 —— 均未改动。
 `serve.py`（8000）与 `index.html` 的产品字节未动。
