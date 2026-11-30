@@ -602,6 +602,11 @@ tool tools/play.mjs
 tool tools/evaluate-slice.mjs
 tool tools/balance-slice.mjs
 
+# #4551：`logwindow.mjs` 写了 `source` 块，而 `test/receipt-source.test.js` 要 import 这份实现。
+# 它只依赖 node 自带的 child_process/fs/path，不读私有路径、不需要浏览器 ⇒ 干净检出里能直接跑。
+# （回执本身与 receipt-4476/README 仍然不在交付集里：本片没有扩大交付面，只让量具的自检可跑。）
+tool support/receipt-4476/source.mjs
+
 # 测试套件（不进播放树，但属于检出的一部分：干净检出要能自查）
 test test/*.test.js
 # 服务器测试的两个夹具。第一次干净检出模拟（181 条红）就是因为这里漏了 serve-variant.py：

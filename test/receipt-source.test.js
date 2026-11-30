@@ -131,17 +131,23 @@ test('不在 git 里：如实说无法记录，不写半个答案', () => {
 });
 
 test('旧回执没有 source 块 ⇒ absent，不是「干净」', () => {
-  const before = JSON.parse(readFileSync(path.join(ROOT, 'docs/evidence/receipt-4476/before-360.json'), 'utf8'));
-  assert.equal(before.source, undefined, '本片不该改动已在库的回执');
-  const s = sourceOf(before);
+  // 用字面对象而不是去读文件：这条判据要在干净检出里也成立，而回执本身不在交付集里。
+  const legacy = { root: '/x', product: { 'styles.css': 'ac49ff00d97dbd16' } };
+  const s = sourceOf(legacy);
   assert.equal(s.state, 'absent');
   assert.equal(s.pinned, false, '缺少来源块被读成了已钉住');
   assert.equal(s.dirty, null, '缺少来源块被读成了干净');
+  assert.equal(sourceOf(undefined).state, 'absent');
 });
 
 // 已发布的四份回执只加过 product 的说明列、没补拍；它们的来源只能写「没记录」。
 // 这条防的是下一次有人「顺手」给它们编一个干净的 source 块。
-test('在库的四份 #4476 回执仍然没有 source 块', () => {
+test('在库的四份 #4476 回执仍然没有 source 块', t => {
+  // 这几份回执与它们的 README 都不在交付清单里（本片没有扩大交付面），
+  // 所以在干净检出里它们不存在 —— 那时**明说跳过**，而不是安静地绿。
+  if (!existsSync(path.join(ROOT, 'docs/evidence/receipt-4476'))) {
+    return t.skip('docs/evidence/receipt-4476 不在交付集里：只有工作树能跑这一条');
+  }
   for (const name of ['before-360', 'before-390', 'after-360', 'after-390']) {
     const r = JSON.parse(readFileSync(path.join(ROOT, `docs/evidence/receipt-4476/${name}.json`), 'utf8'));
     const s = sourceOf(r);
