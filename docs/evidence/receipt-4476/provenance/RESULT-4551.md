@@ -1,6 +1,6 @@
 # #4551 · 回执现在会说出自己是哪棵树拍的
 
-**已实施、已推。** 远端 `master`：`0417eca` → `9f032a9` → **本文件所在提交**，两次 fast-forward，未 force。
+**已实施、已推。** 远端 `master`：`0417eca` → `9f032a9` → **`4b4cc87`**，两次 fast-forward，未 force。
 （`b52573f`→`ce62302`→`0417eca` 是上一片 #4536 的三步。）
 
 注：下面第五节那次「干净导出」跑在 `9f032a9` 上，那个提交**不含本文件**；本文件只是把它写下来，
@@ -116,7 +116,8 @@ cd /tmp/clean4551final && node --test --test-concurrency=1 test/receipt-source.t
 ## 九、推前推后 `ls-remote` 原文
 
 - 推前：`0417eca8c6121822bfc952a80b2aa583b9ff7559	refs/heads/master`
-- 推后：`9f032a9c423c821cdc40770bf82b581f1e5f50fc	refs/heads/master`
+- 第一次推后：`9f032a9c423c821cdc40770bf82b581f1e5f50fc	refs/heads/master`
+- 第二次推前同上；第二次推后：`4b4cc8738c7054e238ec8c137b571d26309cd536	refs/heads/master`
 
 ## 十、留下的
 
