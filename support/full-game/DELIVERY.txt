@@ -9,7 +9,7 @@
 #                以前清单/跑局/字节校验各记一份，其中一份已经漂了）。
 #                校验：python3 support/full-game/check-delivery.py
 #   doc  <path>   —— 说明与证据文字
-#   tool <path>   —— 量具（跑一局、判一局、核字节目录）
+#   tool <path>   —— 可执行代码：量具，及未纳入指针所指封印的运行依赖
 #
 # 校验：python3 support/full-game/check-delivery.py
 
@@ -111,6 +111,17 @@ lock src/ui/slice.js
 lock src/ui/speech.js
 lock src/ui/superdice-preview.js
 lock src/ui/voice.js
+
+# #4623：入口用到的三个运行模块，必须随清单复制。它们不在 3412 封印内，
+# 用现有的 tool 登记路径，不改封印，也不把清单覆盖等同于字节验封。
+tool src/engine/operate.js
+tool src/engine/festival-preview.js
+tool src/engine/rent-gap.js
+# 怎么看：仓库根运行 CLEAN_KEEP=1 CLEAN_TMPDIR="$PWD" CLEAN_NAME=delivery-play python3 -B support/full-game/clean-checkout.py
+# （既有测试仍红，会保留目录）；cd delivery-play && python3 -B serve.py 8000，打开 http://127.0.0.1:8000/，
+# 依次点「机会买家」「开始」「掷骰」。对照入口改用 python3 -B support/serve-variant.py 8001，打开 http://127.0.0.1:8001/。
+# 本机浏览器从两入口实点：各 4 行设置，均进第 1/16 天且掷出 1 点；无游戏资源 404，
+# 但各有 1 个 /favicon.ico 404。清单检查 25 → 16，余下 16 项是既有封印字节差异，不是清单漏项。
 
 doc  README.md
 lock src/engine/market-ledger.js
