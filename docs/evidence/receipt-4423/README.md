@@ -151,7 +151,7 @@ CHROME=$HOME/.cache/hypermaker-chrome/chrome-headless-shell-linux64/chrome-headl
 | [shots/panel-day13-360-before.png](shots/panel-day13-360-before.png) | 改前同一帧的面板（没有这一句） |
 | [before-360.json](before-360.json) / [after-360.json](after-360.json) | 两侧同一次播放的机器回执（含面板行的上下沿与滚动位置） |
 | [route-take-8.json](route-take-8.json) | 68 个 UI 动作的录制（种子、起手、每次提示与作答） |
-| [../../support/record-receipt-4423-route.mjs](../../support/record-receipt-4423-route.mjs) / [../../support/receipt-4423-shots.mjs](../../support/receipt-4423-shots.mjs) | 录制与实拍两个脚本（无浏览器依赖的录制 + CDP 触控播放） |
+| [../../../support/record-receipt-4423-route.mjs](../../../support/record-receipt-4423-route.mjs) / [../../../support/receipt-4423-shots.mjs](../../../support/receipt-4423-shots.mjs) | 录制与实拍两个脚本（无浏览器依赖的录制 + CDP 触控播放） |
 
 改前那一侧是 `66f4053` 的干净检出（`.tmp/4423-base`，detached）。
 

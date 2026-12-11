@@ -8,7 +8,7 @@
 - **说明和最小复验：** `LICENSE`、`README.md`、`docs/6_SLICE.md` 及其中要保留的规则/证据链接、本页及清单、`docs/variant-entry-and-risk.md`（`test/blocked-internal-dirs.test.js` 会断言它仍可被 `serve.py` 取到；少了它，干净检出里这条测试会红，被误读成产品回归）、`test/ui-entry.test.js`、`test/slice-entry-choice.test.js`、`test/slice-route-choice.test.js`。静态 Pages 目标另保留 `.nojekyll`。若声明可复跑完整测试套件，另外审计全部 `test/` 和相应夹具；不要用下面的小套件替代全量报告。
 - **对照、音频和历史回执另列：** 若另做本地对照复验，`support/serve-variant.py` 单独不够；还需要 `support/serve-fixture.js`（HTTP 测试）和 `.scratch/af-variant.html`、`.scratch/af-variant-inject.js`（对照页）。只搬经审查的具体夹具，不要把 `.scratch` 整体作为公开静态资源。`assets/voice/` 的本地 MP3 不在签收表中；没有它时走可用的中文系统语音或文字，不能声称已交付原音频。任何清理之前须先独立归档两轮只在本地的原始证据： `.scratch/3002-map-click/READOUT-3063.md`、`evidence-run2/` 与 `.scratch/3067-route-steps/RESULT-3077.md`、`evidence-3077/`、采用回执、前像及对应身份/量具依赖；历史回执不是产品资产，不应被临时目录清理，也不随游戏原样发布。
 
-#3166 增加完整模式超级骰子的预览与确认。隔离候选在 Windows Edge 390×844 通过 21 项检查，关闭候选样式的对照重现了裁剪。采用后从正式入口核对了 34 项 HTTP 字节及禁缓存响应，另有 15 项重点回归通过。截图、回执、前像仍在本地 [#3166 证据](../.scratch/3166-sheet/)，发版或清理前须一并归档。
+#3166 增加完整模式超级骰子的预览与确认。隔离候选在 Windows Edge 390×844 通过 21 项检查，关闭候选样式的对照重现了裁剪。采用后从正式入口核对了 34 项 HTTP 字节及禁缓存响应，另有 15 项重点回归通过。截图、回执、前像仍在本地 `.scratch/3166-sheet/`（本地归档、未入库），发版或清理前须一并归档。
 
 ## 获准后在另一份干净检出复验
 
