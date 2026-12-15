@@ -46,7 +46,7 @@
 <p>看板离线可读。游戏需要本地 HTTP 服务。在本页所在目录运行下方命令，再点页首「本机开局」。</p>
 <pre>python3 -m http.server 8000 --bind 127.0.0.1</pre>
 <p>干净副本通过整局验收。本轮用本地 Node、Python 和 Chromium 完成。旧校验记录有 16 个文件与源码不符，另有 3 个运行模块未纳入校验。新清单覆盖 39 个文件，历史回执保留。</p>
-<p id="checks">工作树回归 798 项，797 项通过，0 项失败。缺少另一份独立触屏记录，跳过 1 项历史对照。清单副本另缺历史回执 4476，796 项通过，2 项跳过，0 项失败。390×844 独立副本用 59 次操作走完一局，约 38 秒，落后 27,200，复算一致。自动操作用时不代表真人局长。</p>
+<p id="checks">工作树和干净交付副本各 847 项测试全部通过，零跳过。恢复了跳过回合、营业账目、键盘焦点、地图说明和骰子预览等用例。找回的<a href="docs/evidence/receipt-4120-payback/reviewed.json">独立触屏记录</a>与原有 40 步路线和结算相符。390×844 独立副本用 59 次操作走完一局，约 38 秒，落后 27,200，复算一致。自动操作用时不代表真人局长。</p>
 <details><summary>开发者复验命令</summary><pre>node tools/compare-supply.mjs
 node --test test/*.test.js test/*.test.mjs
 python3 -B support/full-game/check-delivery.py

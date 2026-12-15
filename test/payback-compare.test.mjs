@@ -89,11 +89,9 @@ test('CLI distinguishes changed outcomes from invalid JSON', t => {
   assert.match(invalid.stderr, /ERROR .*candidate\.json:/);
 });
 
-// The supervisor's external review artifact is deliberately not required in fresh checkouts.
-const reviewedPath = process.env.PAYBACK_REVIEWED_RECEIPT;
-test('actual frozen and supervisor touch receipts match except tap 1 geometry', {
-  skip: !reviewedPath && 'Set PAYBACK_REVIEWED_RECEIPT and point PAYBACK_FROZEN_RECEIPT at the matching archived frozen run.',
-}, () => {
+const reviewedPath = process.env.PAYBACK_REVIEWED_RECEIPT ??
+  fileURLToPath(new URL('../docs/evidence/receipt-4120-payback/reviewed.json', import.meta.url));
+test('archived touch receipts match except tap 1 geometry', () => {
   const reviewed = JSON.parse(readFileSync(reviewedPath, 'utf8'));
   const report = comparePaybackReceipts(baseline, reviewed);
   assert.equal(report.equal, true, JSON.stringify(report.differences));

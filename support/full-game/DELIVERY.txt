@@ -611,7 +611,11 @@ tool tools/balance-slice.mjs
 
 # #4551：`logwindow.mjs` 写了 `source` 块，而 `test/receipt-source.test.js` 要 import 这份实现。
 # 它只依赖 node 自带的 child_process/fs/path，不读私有路径、不需要浏览器 ⇒ 干净检出里能直接跑。
-# （回执本身与 receipt-4476/README 仍然不在交付集里：本片没有扩大交付面，只让量具的自检可跑。）
+# 来源校验需要对照这四份历史回执。
+doc  docs/evidence/receipt-4476/before-360.json
+doc  docs/evidence/receipt-4476/before-390.json
+doc  docs/evidence/receipt-4476/after-360.json
+doc  docs/evidence/receipt-4476/after-390.json
 tool support/receipt-4476/source.mjs
 
 # 测试套件（不进播放树，但属于检出的一部分：干净检出要能自查）
@@ -848,6 +852,7 @@ doc  docs/evidence/receipt-4120-grow16/setup.png
 doc  docs/evidence/receipt-4120-payback/03-payback.png
 doc  docs/evidence/receipt-4120-payback/README.md
 doc  docs/evidence/receipt-4120-payback/payback.json
+doc  docs/evidence/receipt-4120-payback/reviewed.json
 doc  docs/evidence/receipt-4120-recap/01-first-opening.png
 doc  docs/evidence/receipt-4120-recap/02-first-recap.png
 doc  docs/evidence/receipt-4120-recap/03-second-fixed-steps.png

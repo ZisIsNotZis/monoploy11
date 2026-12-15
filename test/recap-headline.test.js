@@ -69,3 +69,14 @@ test('in a natural result, the next move and exactly two replay buttons precede 
   assert.ok(html.indexOf('data-recap-headline') < html.indexOf('data-replay'));
   assert.ok(html.lastIndexOf('data-replay') < html.indexOf(accounting));
 });
+
+test('买下书屋后，复盘建议先看停靠人数再决定加盖', async () => {
+  const s = make();
+  s.day = 4;
+  const player = me(s);
+  standAtBookshop(s, player);
+  await groundPhase(s, player, { ask: () => true });
+  assert.equal(s.properties.market.ownerId, player.id);
+  assert.equal(s.slice.marketVisits[0].outcome, 'bought');
+  assert.match(recapHeadline(s), /拿到了街心书屋.*停靠.*加盖/);
+});
