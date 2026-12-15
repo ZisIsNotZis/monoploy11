@@ -10,7 +10,7 @@
 <main>
 <header><strong>大酒店　/　项目看板</strong><nav><a href="#play">实局</a><a href="#next">研究判断</a><a href="#verify">复验</a></nav></header>
 <section class="grid">
-<div><div class="tag">2026.12.15　·　短局已跑通，重玩意愿待证</div>
+<div><div class="tag">2026.12.16　·　达到短局发布标准，真人重玩意愿待证</div>
 <h1>街角生意</h1>
 <h2>要不要花 26,000 买下书屋？</h2>
 <p>三位店主，十六天。你可以用定步卡抢到心仪的店，也可以留钱应付下一笔租金。最后比的是现金、存款和地产标价之和。</p>
@@ -30,7 +30,14 @@
 <figure><img src="docs/evidence/replay-20261215/02-moments.png" alt="滚动可查看资产排名和两次用卡的结果"><figcaption><b>② 查原因</b>　展开建议，向下滚动看排名和关键回合。</figcaption></figure>
 <figure><img src="docs/evidence/replay-20261215/03-restarted.png" alt="沿用规则回到设置后再次开局"><figcaption><b>③ 再试一次</b>　沿用规则，保留角色，确认后进入新局。</figcaption></figure>
 </div></section>
-<section id="next"><div class="tag">02　/　研究判断</div><h2>能玩完之后，玩家会主动再来吗？</h2>
+<section id="next"><div class="tag">02　/　发布判断</div><h2>换一手牌，能把输局变成赢局吗？</h2>
+<p><strong>90 组开局中，40 组的胜负随第 4 天补给选择改变。</strong> 三种起手各用种子 201–230，每个局面分别选三套补给，共 270 局。后续都交给同一套电脑策略。按街角店主、机会买家、穿街高手分组，分别有 16、14、10 组改变胜负，每组起手各测 30 个种子。</p>
+<div class="ticket"><b>机会买家 · 种子 202 · 第 4 天有 33,000</b>
+<p>接盘和穿街两条路线都用定步走 5 步，做零工赚了 2,000。穿街还让晚风街停业，对手随后把旺季开在灯火街。最终一条输了，另一条险胜。</p>
+<div class="row">把生意做大 <span>落后 89,200</span></div>
+<div class="row">找机会接盘 <span>落后 9,200</span></div>
+<div class="row">穿过危险街 <b>领先 800</b></div></div>
+<p>三种补给各有 8、4、3 组是唯一获胜的选择。值得再玩一局的理由很具体，下一次可以试试用停业打乱对手计划。后续行动和随机数消耗也会分化，不能把整局差额全算在一张卡上。这个对照检验选择的影响，无法衡量真人的重玩意愿。</p>
 <p>早期试玩反馈集中在学习费力、事件一闪而过。当前优先做清楚五张卡和一局生意，完整模式的 12 张地图继续保留。</p>
 <div class="grid"><div><h3>已经厘清的误会</h3><p>两家店各收 8,000，街租合计 16,000。踩中一家只付 8,000。补给区分开写你和对手的变化，选街时对照用卡前后。旧测试要求写成单次净收益，会误导决策。</p><a href="docs/evidence/STREET-RENT.md">查看街租实测</a></div>
 <div><h3>下一次观察</h3><p>让新玩家独立玩，不提示重开。观察能否提前说出想去的店、解释一笔资产变化，以及是否自发再开。若只会复述数字，先找出哪一步没看懂。</p></div></div>
@@ -40,7 +47,8 @@
 <pre>python3 -m http.server 8000 --bind 127.0.0.1</pre>
 <p>干净副本通过整局验收。本轮用本地 Node、Python 和 Chromium 完成。旧校验记录有 16 个文件与源码不符，另有 3 个运行模块未纳入校验。新清单覆盖 39 个文件，历史回执保留。</p>
 <p id="checks">工作树回归 798 项，797 项通过，0 项失败。缺少另一份独立触屏记录，跳过 1 项历史对照。清单副本另缺历史回执 4476，796 项通过，2 项跳过，0 项失败。390×844 独立副本用 59 次操作走完一局，约 38 秒，落后 27,200，复算一致。自动操作用时不代表真人局长。</p>
-<details><summary>开发者复验命令</summary><pre>node --test test/*.test.js test/*.test.mjs
+<details><summary>开发者复验命令</summary><pre>node tools/compare-supply.mjs
+node --test test/*.test.js test/*.test.mjs
 python3 -B support/full-game/check-delivery.py
 # 保持上面的 HTTP 服务运行，另开终端
 CHROME=/path/to/chrome node support/settlement-recap.mjs 8000 /tmp/street-replay

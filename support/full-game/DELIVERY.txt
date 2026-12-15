@@ -909,3 +909,4 @@ tool support/volcano-touch.mjs
 tool support/touch-browser.mjs
 tool support/touch-selectors.mjs
 test test/*.test.mjs
+tool tools/compare-supply.mjs
