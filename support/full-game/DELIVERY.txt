@@ -13,7 +13,8 @@
 #
 # 校验：python3 support/full-game/check-delivery.py
 
-# 这份锁 = **当前**产品的描述：docs/evidence/slice-entry-3412.sha256（#3456）。
+# 这份锁 = **当前**产品的描述：docs/evidence/slice-entry-20261215.sha256。
+# 以下为历史版本 #3456 的说明。
 # 从公开版 30dfef6 起只收这一片：加盖那一屏的**旺季容量口径**、玩家说明、可重跑的最终证据。
 # 相对 3406 只改玩家可见措辞与一条上限口径，规则一行未动：
 #   ① 「剩几天」不再写成「最多几次」：容量 = **当天敌对座位数 × 剩余天数**。切片里每人一天
@@ -112,17 +113,12 @@ lock src/ui/speech.js
 lock src/ui/superdice-preview.js
 lock src/ui/voice.js
 
-# #4623：入口用到的三个运行模块，必须随清单复制。它们不在 3412 封印内，
-# 用现有的 tool 登记路径，不改封印，也不把清单覆盖等同于字节验封。
-tool src/engine/operate.js
-tool src/engine/festival-preview.js
-tool src/engine/rent-gap.js
+# 运行时依赖随当前版本共同验封。
+lock src/engine/operate.js
+lock src/engine/festival-preview.js
+lock src/engine/rent-gap.js
 # 怎么看：仓库根运行 CLEAN_KEEP=1 CLEAN_TMPDIR="$PWD" CLEAN_NAME=delivery-play python3 -B support/full-game/clean-checkout.py
-# （既有测试仍红，会保留目录）；cd delivery-play && python3 -B serve.py 8000，打开 http://127.0.0.1:8000/，
-# 依次点「机会买家」「开始」「掷骰」。对照入口改用 python3 -B support/serve-variant.py 8001，打开 http://127.0.0.1:8001/。
-# 本机浏览器从两入口实点：各 4 行设置，均进第 1/16 天且掷出 1 点；无游戏资源 404，
-# 但各有 1 个 /favicon.ico 404。清单检查 25 → 16，余下 16 项是既有封印字节差异，不是清单漏项。
-
+# cd delivery-play && python3 -B serve.py 8000
 doc  README.md
 lock src/engine/market-ledger.js
 # #3345 的锁（= #3344b 的同一份字节；换名是因为项目约定锁名是
@@ -133,7 +129,7 @@ lock src/engine/market-ledger.js
 # #3391 的锁与证据。
 # #3391t 的锁（**已不是当前**）：36 个文件，文件集与 3393 相同。
 doc  docs/evidence/slice-entry-3406.sha256
-# #3456 的锁（**当前**）：文件集与 3406 相同（36 个），变的是四个文件里的字节。
+# #3456 的锁（**历史**）：文件集与 3406 相同（36 个），变的是四个文件里的字节。
 # 回执 receipt-3412-full 跑的就是这把锁；RESULT-3456 是它的证据与边界。
 doc  docs/evidence/slice-entry-3412.sha256
 doc  docs/evidence/receipt-3412-full/provenance.json
@@ -809,3 +805,107 @@ doc  support/probe-3340/cashflow.mjs
 doc  support/probe-3340/landing2.mjs
 doc  support/probe-3340/steps.mjs
 doc  docs/evidence/RESULT-3340.md
+
+# 从 README 可达的实测资料及当前验收入口
+doc  docs/evidence/ACQUISITION-QUOTE.md
+doc  docs/evidence/MOBILE-OPENING.md
+doc  docs/evidence/NEXT-GAME-CHOICE.md
+doc  docs/evidence/OPERATING-ACCOUNT.md
+doc  docs/evidence/RESULT-4030-SHIP.md
+doc  docs/evidence/RESULT-4120.md
+doc  docs/evidence/SHORT-SCREEN-REPLAY.md
+doc  docs/evidence/STREET-RENT.md
+doc  docs/evidence/featured-maps/README.md
+doc  docs/evidence/featured-maps/advanced-setup.png
+doc  docs/evidence/featured-maps/browser-output.json
+doc  docs/evidence/featured-maps/engine-output.json
+doc  docs/evidence/featured-maps/night-shop-quote.png
+doc  docs/evidence/featured-maps/night-shop-receipt.png
+doc  docs/evidence/festival-fork/00-baseline-fork.png
+doc  docs/evidence/festival-fork/01-fork.png
+doc  docs/evidence/festival-fork/02-paid.png
+doc  docs/evidence/festival-fork/03-avoided.png
+doc  docs/evidence/festival-fork/04-fork-360.png
+doc  docs/evidence/festival-fork/README.md
+doc  docs/evidence/festival-fork/browser-1120.json
+doc  docs/evidence/festival-fork/browser-360.json
+doc  docs/evidence/festival-fork/browser-390.json
+doc  docs/evidence/festival-fork/browser-baseline.json
+doc  docs/evidence/festival-fork/browser-map-tap-360.json
+doc  docs/evidence/festival-fork/browser-map-tap-390.json
+doc  docs/evidence/festival-fork/replay.json
+doc  docs/evidence/mobile-opening/01-before-fixed-move.png
+doc  docs/evidence/mobile-opening/02-before-response.png
+doc  docs/evidence/mobile-opening/03-reopened.png
+doc  docs/evidence/operating-account/ledger-at-next-turn.png
+doc  docs/evidence/operating-account/ledger-at-results.png
+doc  docs/evidence/receipt-4120-grow16/README.md
+doc  docs/evidence/receipt-4120-grow16/custody-day15.png
+doc  docs/evidence/receipt-4120-grow16/custody-day16.png
+doc  docs/evidence/receipt-4120-grow16/custody.json
+doc  docs/evidence/receipt-4120-grow16/settlement.png
+doc  docs/evidence/receipt-4120-grow16/setup.png
+doc  docs/evidence/receipt-4120-payback/03-payback.png
+doc  docs/evidence/receipt-4120-payback/README.md
+doc  docs/evidence/receipt-4120-payback/payback.json
+doc  docs/evidence/receipt-4120-recap/01-first-opening.png
+doc  docs/evidence/receipt-4120-recap/02-first-recap.png
+doc  docs/evidence/receipt-4120-recap/03-second-fixed-steps.png
+doc  docs/evidence/receipt-4120-recap/04-second-bookshop-offer.png
+doc  docs/evidence/receipt-4120-recap/README.md
+doc  docs/evidence/receipt-4120-recap/recap.json
+doc  docs/evidence/season-rates/README.md
+doc  docs/evidence/season-rates/baseline/01-menu.png
+doc  docs/evidence/season-rates/baseline/02-before-roll.png
+doc  docs/evidence/season-rates/baseline/03-fork.png
+doc  docs/evidence/season-rates/baseline/04-paid.png
+doc  docs/evidence/season-rates/baseline/browser.json
+doc  docs/evidence/season-rates/changed/01-menu.png
+doc  docs/evidence/season-rates/changed/02-before-roll.png
+doc  docs/evidence/season-rates/changed/03-fork.png
+doc  docs/evidence/season-rates/changed/04-paid.png
+doc  docs/evidence/season-rates/changed/browser.json
+doc  docs/evidence/season-rates/exact-charge.json
+doc  docs/evidence/season-rates/tests.txt
+doc  docs/evidence/volcano-closure/README.md
+doc  docs/evidence/volcano-closure/browser.json
+doc  docs/evidence/volcano-closure/day-12.png
+doc  docs/evidence/volcano-closure/day-16.png
+doc  docs/evidence/volcano-closure/day-17.png
+doc  docs/evidence/volcano-closure/day-18.png
+doc  docs/evidence/volcano-closure/mobile-390/README.md
+doc  docs/evidence/volcano-closure/mobile-390/browser.json
+doc  docs/evidence/volcano-closure/mobile-390/day-12-first.png
+doc  docs/evidence/volcano-closure/mobile-390/day-12.png
+doc  docs/evidence/volcano-closure/mobile-390/day-16-first.png
+doc  docs/evidence/volcano-closure/mobile-390/day-16.png
+doc  docs/evidence/volcano-closure/mobile-390/day-17-first.png
+doc  docs/evidence/volcano-closure/mobile-390/day-17.png
+doc  docs/evidence/volcano-closure/mobile-390/day-18.png
+doc  docs/evidence/slice-entry-20261215.sha256
+doc  dashboard.html
+doc  docs/evidence/receipt-20261215-full/after.json
+doc  docs/evidence/receipt-20261215-full/provenance.json
+doc  docs/evidence/receipt-20261215-full/raw/after.json.gz
+doc  docs/evidence/receipt-20261215-full/raw/record-10-replay.json.gz
+doc  docs/evidence/receipt-20261215-full/raw/record-8-summary.json.gz
+doc  docs/evidence/receipt-20261215-full/record-10-replay.json
+doc  docs/evidence/receipt-20261215-full/record-8-summary.json
+doc  docs/evidence/replay-20261215/01-result-top.png
+doc  docs/evidence/replay-20261215/02-moments.png
+doc  docs/evidence/replay-20261215/03-restarted.png
+tool support/settlement-recap.mjs
+tool docs/evidence/featured-maps/browser.mjs
+tool docs/evidence/featured-maps/replay.mjs
+tool docs/evidence/festival-fork/replay.mjs
+tool support/festival-touch.mjs
+tool support/grow16-replay.mjs
+tool support/mobile-opening.mjs
+tool support/payback-compare.mjs
+tool support/payback-touch.mjs
+tool support/recap-touch.mjs
+tool support/slice-touch/replay.mjs
+tool support/volcano-touch.mjs
+tool support/touch-browser.mjs
+tool support/touch-selectors.mjs
+test test/*.test.mjs

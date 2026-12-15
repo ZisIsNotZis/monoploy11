@@ -303,7 +303,7 @@ test('#3319 不变的数字不进行；行高在真页面上保持单行档', ()
   assert.deepEqual(noise.slice(0, 8), [], '这些行写了「X→X」，而它只占宽度不传达信息');
 });
 
-test('#3319 标题的四种局面各说各的话（尤其「都不动账」不能用来掩盖帮对手）', async () => {
+test('#3319 已在旺季的自家店租保持不变，其他街照常翻倍', async () => {
   // 真 state、真 render、真 rentFor；只摆一副「自己的街已在旺季」的局，
   // 这正是 grow/1 D4 的形状：晨光街 0，而对手两条街各 -5,600。
   const state = startSession(createSliceConfig({ seed: 1, style: 'grow' }));
@@ -317,14 +317,15 @@ test('#3319 标题的四种局面各说各的话（尤其「都不动账」不�
   render(root, state, new Proxy({}, { get: () => () => {} }));
   const text = strip(root.choice.innerHTML);
   const hint = /<p class="hint">([\s\S]*?)<\/p>/.exec(root.choice.innerHTML)?.[1] ?? '';
-  assert.match(text, /不动账，其余帮对手/, '最好那条为 0 而其他街在帮对手时，不许说「都不动账」');
+  assert.match(hint, /各店租金合计：现价→用卡后/);
+  assert.match(text, /你22,400 晚风街.*对手5,600→11,200/);
   assert.doesNotMatch(text, /都对你不动账|全都不动账/, '有街在帮对手时说了「都不动账」');
   // 同一副局，把自己的街从旺季里拿出来：应当变成正数那句。
   for (const id of ['3,1', '4,1']) state.properties[id].inflate = 0;
   const root2 = { system: new Element(), players: new Element(), board: new Element(), log: new Element(),
     insight: new Element(), dice: new Element(), cards: new Element(), hand: new Element(), choice: new Element() };
   render(root2, state, new Proxy({}, { get: () => () => {} }));
-  assert.match(strip(root2.choice.innerHTML), /对你最值 \+[\d,]+ · /, '有正收益时必须直接点名最值的那条街');
+  assert.match(strip(root2.choice.innerHTML), /你11,200→22,400/);
 });
 
 // #3319：净收益只能有一份实现。

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街角生意 · 项目看板</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f4eb;color:#183831;font:16px/1.75 system-ui,sans-serif}main{max-width:1060px;margin:auto;padding:2vw 5vw 5em}header,nav,.row{display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;align-items:center}header{border-bottom:2px solid;padding:1em 0;font-size:.9em}a{color:#116356;text-underline-offset:4px}h1,h2,h3,p{margin:.55em 0}h1{font-size:clamp(44px,8vw,82px);line-height:1.15;letter-spacing:-.045em}h2{font-size:1.55em}section{padding:2em 0;border-bottom:1px solid #bec9bc}.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:5%;align-items:center}.ticket{background:#153d37;color:#fff9ea;padding:1.45em;border-radius:16px}.ticket b{color:#ffcc70}.bar{height:12px;background:#fac369;border-radius:3px;margin:.15em 0 .8em}.bar.alt{background:#8dc6b8}.tag{font-size:.87em;letter-spacing:.08em;color:#97501e;font-weight:bold}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}figure{margin:0}img{width:100%;display:block;border-radius:12px}figcaption{padding:.65em 0}summary{cursor:pointer;font-weight:bold}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1em;background:#e5ebe2}small{font-size:.88em}.cta{background:#184d41;color:white;text-decoration:none;display:inline-block;padding:.55em 1em;border-radius:8px;margin-top:1em}details{margin:1em 0}footer{padding-top:1.5em}
+@media(max-width:700px){.grid,.steps{grid-template-columns:1fr;gap:1.3em}figure{max-width:360px;margin:auto}nav{gap:.8em}section{padding:1.5em 0}}
+</style>
+<main>
+<header><strong>大酒店　/　项目看板</strong><nav><a href="#play">实局</a><a href="#next">研究判断</a><a href="#verify">复验</a></nav></header>
+<section class="grid">
+<div><div class="tag">2026.12.15　·　短局已跑通，重玩意愿待证</div>
+<h1>街角生意</h1>
+<h2>要不要花 26,000 买下书屋？</h2>
+<p>三位店主，十六天。你可以用定步卡抢到心仪的店，也可以留钱应付下一笔租金。最后比的是现金、存款和地产标价之和。</p>
+<p>我们想让第一次玩的人在结算时能说出，哪一步值得再试一次。</p>
+<a class="cta" href="http://127.0.0.1:8000/?slice=1&amp;seed=47&amp;style=take">本机开局 ↗</a>　<a href="#verify">先启动服务</a></div>
+<div class="ticket"><b>第 16 天收摊　/　种子 47</b><p>总资产 · 同一比例，从零起算</p>
+<div class="row">机会买家 · 你 <b>91,600</b></div><div class="bar"></div>
+<div class="row">街角店主 <span>79,000</span></div><div class="bar alt" style="width:86.24%"></div>
+<div class="row">穿街高手 <span>78,400</span></div><div class="bar alt" style="width:85.59%"></div>
+<small>资金 33,600 ＋ 地产 58,000<br>领先第二名 12,600</small></div>
+</section>
+<section id="play"><div class="tag">01　/　360 × 640　浏览器实录</div>
+<h2>一次决定，怎样留到结算时再看？</h2>
+<p>第 2 天，晚风街停业让玩家避开一笔租金。第 4 天，定步走 6 步买下街心书屋，之后实收 9,600。地产仍计入资产，单看租金无法判断这次购买是否划算。要知道放弃购买会怎样，还得比较另一条走法。</p>
+<div class="steps">
+<figure><img src="docs/evidence/replay-20261215/01-result-top.png" alt="结算显示先看停靠人数再决定加盖"><figcaption><b>① 看结果</b>　首屏给出下一局建议和两种规则选择。</figcaption></figure>
+<figure><img src="docs/evidence/replay-20261215/02-moments.png" alt="滚动可查看资产排名和两次用卡的结果"><figcaption><b>② 查原因</b>　展开建议，向下滚动看排名和关键回合。</figcaption></figure>
+<figure><img src="docs/evidence/replay-20261215/03-restarted.png" alt="沿用规则回到设置后再次开局"><figcaption><b>③ 再试一次</b>　沿用规则，保留角色，确认后进入新局。</figcaption></figure>
+</div></section>
+<section id="next"><div class="tag">02　/　研究判断</div><h2>能玩完之后，玩家会主动再来吗？</h2>
+<p>早期试玩反馈集中在学习费力、事件一闪而过。当前优先做清楚五张卡和一局生意，完整模式的 12 张地图继续保留。</p>
+<div class="grid"><div><h3>已经厘清的误会</h3><p>两家店各收 8,000，街租合计 16,000。踩中一家只付 8,000。补给区分开写你和对手的变化，选街时对照用卡前后。旧测试要求写成单次净收益，会误导决策。</p><a href="docs/evidence/STREET-RENT.md">查看街租实测</a></div>
+<div><h3>下一次观察</h3><p>让新玩家独立玩，不提示重开。观察能否提前说出想去的店、解释一笔资产变化，以及是否自发再开。若只会复述数字，先找出哪一步没看懂。</p></div></div>
+<p>目前无需协助。有真实试玩机会时，最有用的反馈是第一次困惑发生在哪一屏。自动回放无法证明乐趣，也未覆盖真机触感。</p></section>
+<section id="verify"><div class="tag">03　/　交付核验</div><h2>如何复现</h2>
+<p>看板离线可读。游戏需要本地 HTTP 服务。在本页所在目录运行下方命令，再点页首「本机开局」。</p>
+<pre>python3 -m http.server 8000 --bind 127.0.0.1</pre>
+<p>干净副本通过整局验收。本轮用本地 Node、Python 和 Chromium 完成。旧校验记录有 16 个文件与源码不符，另有 3 个运行模块未纳入校验。新清单覆盖 39 个文件，历史回执保留。</p>
+<p id="checks">工作树回归 798 项，797 项通过，0 项失败。缺少另一份独立触屏记录，跳过 1 项历史对照。清单副本另缺历史回执 4476，796 项通过，2 项跳过，0 项失败。390×844 独立副本用 59 次操作走完一局，约 38 秒，落后 27,200，复算一致。自动操作用时不代表真人局长。</p>
+<details><summary>开发者复验命令</summary><pre>node --test test/*.test.js test/*.test.mjs
+python3 -B support/full-game/check-delivery.py
+# 保持上面的 HTTP 服务运行，另开终端
+CHROME=/path/to/chrome node support/settlement-recap.mjs 8000 /tmp/street-replay
+CHROME_BIN=/path/to/chrome OUT_NAME=OUT-new python3 -B support/full-game/run-full.py</pre>
+每次整局验收请使用新的 OUT_NAME。短屏脚本通过界面按钮推进，在开局、展开明细和重开时模拟触摸。</details>
+<nav><a href="README.md">玩家说明</a><a href="docs/2_GOAL.md">设计目标</a><a href="docs/evidence/RECEIPTS-VS-PRODUCT.md">版本与回执</a></nav></section>
+<footer>静态快照 · 复验或真人反馈改变结论时更新</footer>
+</main></html>

@@ -70,7 +70,8 @@ test('旺季/停业卡不点名街道（点名会与点开后的面板排序打�
     const line = sliceCardLine(state, human, id);
     for (const s of streets) assert.ok(!line.includes(s), `${id} 卡面出现了街名 ${s}：${line}`);
     assert.ok(!/最值/.test(line), `${id} 卡面用了「最值」而不是可核的上限：${line}`);
-    assert.match(line, /最多 [\d,]+/, `${id} 卡面没有可核的上限：${line}`);
+    assert.match(line, /点开比各街租金/);
+    assert.doesNotMatch(line, /最多|每次/);
   }
 });
 

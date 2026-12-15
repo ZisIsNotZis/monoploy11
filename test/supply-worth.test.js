@@ -88,13 +88,13 @@ test('#759 屏上必须真的写着收益数（模型算对还不够）', () => 
       }
       if ((c === 'inflate' || c === 'close') && w.best) {
         checked++;
-        // 一律从「对你」说话：净效果 + 街名，两者都必须写。
-        if (!/每次[+-]([\d,]+)|对你不变/.test(seg))
-          missing.push(`${f.style}/${f.seed} D${f.day} ${c} 屏上没写每次的净效果`);
-        if (!seg.includes(w.best.street))
-          missing.push(`${f.style}/${f.seed} D${f.day} ${c} 屏上没写推荐的街名`);
-        if (Math.abs(w.best.net) > 0 && !seg.includes(w.best.net.toLocaleString().replace('-', '')))
-          missing.push(`${f.style}/${f.seed} D${f.day} ${c} 净效果金额与模型不一致`);
+        // 每次落点只结算一家店。分别核对双方店租总额的变动。
+        const row = w.rows.find(r => r.street === w.best.street);
+        const deltas = [row.myGainAfter - row.myGain, row.myCostAfter - row.myCost];
+        const amounts = deltas.map((n,i) => n && (i ? '对手' : '你') +
+          (n > 0 ? '+' : '−') + Math.abs(n).toLocaleString('en-US')).filter(Boolean);
+        const expected = row.street + '各店租金合计：' + (amounts.join('/') || '不变');
+        if (!seg.includes(expected + '）')) missing.push({seg, expected});
       }
     }
   }
@@ -183,12 +183,8 @@ test('#759 旺季与停业必须写成两种不同的事（一个赚、一个压
     const g = packSeg(f.text, 'grow');
     const c = packSeg(f.text, 'cross');
     if (!g || !c) continue;
-    // 旺季必须说「多付」，停业必须说「少收」
-    if (/每次多付[\d,]+/.test(g) && !/每次多付[\d,]+/.test(c)) { /* ok */ }
-    // 两张卡都必须从「对你」说话（净效果 + 街名），且方向词不能搞反：
-    //   旺季 = 你多收 / 你多付；停业 = 对手少收 / 你也少收。
-    const inflateOk = /每次[+-][\d,]+（你(每次)?多[收付]）/.test(g);
-    const closeOk = /每次[+-][\d,]+（(对手(每次)?少收|你(每次)?也少收)/.test(c);
+    const inflateOk = /各店租金合计：(不变|(?:你|对手)\+)/.test(g) && !g.includes('−');
+    const closeOk = /各店租金合计：(不变|(?:你|对手)−)/.test(c) && !c.includes('每次');
     if (!inflateOk) bad.push(`${f.style}/${f.seed} D${f.day} 旺季的收益词不对`);
     if (!closeOk) bad.push(`${f.style}/${f.seed} D${f.day} 停业的收益词不对`);
     // 旺季不许出现「对手少收」（那是停业的词），停业不许出现「你多付」（那是旺季在对手街上的词）
@@ -223,7 +219,7 @@ test('#759 翻修不许写成「每栋+X」（会高估收益）', () => {
   assert.deepEqual(lied.slice(0, 10), [], '翻修收益写成了会高估的形式');
 });
 
-test('#759 每个金额后面必须跟时点或频次词，不许裸数字', () => {
+test('#759 每个金额必须说明单位或合计范围', () => {
   // #554 的规矩：同一金额不带时点会被当固定值。
   // 这里只查新增的收益段（「现在可用：…」里括号内的内容）。
   const bad = [];
@@ -231,12 +227,7 @@ test('#759 每个金额后面必须跟时点或频次词，不许裸数字', () 
     for (const m of f.text.matchAll(/（([^（）]*)）/g)) {
       const inner = m[1];
       if (!/[\d,]{2,}/.test(inner)) continue;      // 括号里没有金额，跳过
-      // 必须出现「每」这类频次词（每栋/每块/每次）
-      // 频次/单位词：「每X」或「单栋」（一张卡只升一栋，这已经是明确的量）。
-      // 第一版只认「每」，于是把正确的「单栋+5,600」也判成裸金额 —— 判据自己写窄了。
-      // 量词/频次词：每X、单栋，或「每次」（旺季/停业的单次量）。
-      // 判据要覆盖实现真实用到的词，否则会冤枉对的东西（已犯两次）。
-      if (!/每|单栋/.test(inner)) bad.push(`${f.style}/${f.seed} D${f.day}「${inner}」有金额没频次`);
+      if (!/每|单栋|各店租金合计/.test(inner)) bad.push(`${f.style}/${f.seed} D${f.day}「${inner}」有金额没频次`);
     }
   }
   assert.deepEqual(bad.slice(0, 8), [], '有裸金额没带频次/时点');
@@ -291,8 +282,7 @@ test('#759 停业必须把自己的损失一起写出来（整街归零不只归
   render(r, state, new Proxy({}, { get: () => () => {} }));
   const text = strip(r.choice.innerHTML);
   // 自损必须写：这条街上我也有店，停业会把我自己的租也归零。
-  // 文本形式：每次+5,600（你每次也少收5,600）·街名
-  assert.match(text, /每次[+-][\d,]+（你每次也少收[\d,]+/, '没写自己也少收（自损被藏起来了）');
+  assert.match(text, /各店租金合计：你−8,000\/对手−32,000/);
 });
 
 test('#3332 收购价只有一处实现：引擎与卡面都走 acquisitionPrice', () => {

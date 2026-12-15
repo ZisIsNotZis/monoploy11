@@ -1,6 +1,6 @@
 // Real Chrome touch replay on the ordinary slice entry. The game is finished through
-// the UI only; nothing is injected into game state. Checks that the new recap is
-// readable above the replay action, and that the advice does not cover it.
+// the UI only; nothing is injected into game state. Checks first-view replay, expandable advice,
+// scrollable moments and actual entry into a second game.
 // node support/settlement-recap.mjs <port> <output dir> [width] [height]
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -164,14 +164,28 @@ try {
     assert.match(facts.recapText ?? '', /让晚风街停业.*没付租/s);
     assert.match(facts.recapText, /用定步走 6 步，花 26,000 买下街心书屋，此后从它实收 9,600/);
     assert.ok(facts.button.top >= facts.choice.top && facts.button.bottom <= height, JSON.stringify(facts));
-    assert.ok(facts.recap.bottom <= facts.button.top, `recap runs under the sticky action: ${JSON.stringify(facts)}`);
-    assert.ok(facts.recapVisible && facts.scroll[0] === 0, `recap is outside the first view: ${JSON.stringify(facts)}`);
-    await ev(`document.querySelector('#choice').scrollTop = document.querySelector('#choice').scrollHeight`);
-    assert.ok(await ev(box('[data-next-game]')), 'Advice remains visible after scrolling');
-    await shot('02-advice-below');
+    assert.equal(facts.scroll[0], 0);
+    assert.ok(await ev(box('[data-replay="same"]')));
+    assert.ok(await ev(box('[data-replay="operate"]')));
+    await tap('.recap-account summary');
+    await wait('expanded advice', () => ev(box('.recap-account[open] [data-next-game]')));
+    await ev("document.querySelector('.slice-recap').scrollIntoView({block:'center'})");
+    await wait('readable moments', () => ev(`(() => {
+      const r = document.querySelector('.slice-recap').getBoundingClientRect();
+      const c = document.querySelector('#choice').getBoundingClientRect();
+      return r.top >= c.top && r.bottom <= Math.min(innerHeight, c.bottom);
+    })()`));
+    await shot('02-moments');
+    await ev("document.querySelector('#choice').scrollTop = 0");
   }
-  await tap('[data-replay]');
-  assert.equal(await ev(`document.querySelector('#operateRule').checked`), false);
+  await tap('[data-replay="same"]');
+  await wait('setup again', () => ev("document.querySelector('#startSlice').getClientRects().length"));
+  assert.equal(await ev("document.querySelector('#operateRule').checked"), false);
+  assert.equal(await ev("document.querySelector('[name=sliceStyle]:checked').value"), 'take');
+  await ev("document.querySelector('#startSlice').scrollIntoView({block:'center'})");
+  await tap('#startSlice');
+  await wait('second game', () => ev("document.querySelector('.turn-heading')?.innerText.includes('轮到你了') && !document.querySelector('[data-replay]')"));
+  await shot('03-restarted');
   assert.deepEqual(exceptions, []);
   console.log(`PASS ${width}×${height}`);
 } catch (error) {

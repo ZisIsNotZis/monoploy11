@@ -14,7 +14,7 @@ export const EXPERIENCE = Object.freeze({
   // custodyMs：轮到玩家但被跳过（监狱/医院/梦游/冬眠/停留）时，这一屏停留多久。
   // 它必须够读到「第几天能动」这一行；实测 360×640 一屏读完约 1.8s。
   // 只用于人类座位：AI 被关着不停，否则整局会被旁观者的跳过拖长。
-  slice: Object.freeze({stepMs:140, aiStepMs:65, aiMs:100, outMs:40, custodyMs:1800, floatMs:950}),
+  slice: Object.freeze({stepMs:140, aiStepMs:65, aiMs:100, outMs:32, custodyMs:1800, floatMs:950}),
   speech: Object.freeze({
     afterAudioMs: 300,         // 语音结束后气泡再停留
     noAudioMs: 1800,           // 没有语音素材（也不回退）时气泡最短停留

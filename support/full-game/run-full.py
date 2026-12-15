@@ -6,7 +6,7 @@ the way to the results screen.
 Why the tree is built from the lock instead of the worktree
 -----------------------------------------------------------
 The ask is "from a clean checkout, independently play a whole game and know the result".
-docs/evidence/current-lock.txt names the current product lock (35 files); this script
+docs/evidence/current-lock.txt names the current product lock; this script
 copies ONLY those,
 refuses if any is missing or drifted, then serves the tree on a second port and compares
 the RESPONSE BYTES a browser receives with the lock. The repo's test/, tools/, docs/ and

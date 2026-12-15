@@ -678,7 +678,7 @@ function renderChoice(el, state, p, actions) {
           return before === after ? `${label}${money(before)}` : `${label}${money(before)}→${money(after)}`;
         };
         const amounts = [pair('你', r.mine, r.after.mine),
-          pair('对手', r.opponent, r.after.opponent)].filter(Boolean).join(' / ');
+          pair('对手', r.opponent, r.after.opponent)].filter(Boolean).join('/');
         // #4030b：这四行原本只是字。地图上的街块在 360×640 下只有 27.5px 高，
         // 而玩家已经在这四行里比出哪条街最值 —— 让他再回地图上找同名的街，是把做好的决定弄丢。
         // 所以每行自己就是一个按钮（同样走 actions.pickPlot，与地图同一个动作）。

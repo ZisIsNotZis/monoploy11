@@ -143,7 +143,7 @@ def main():
     # 1. the suite, from the checkout, without the worktree on sys.path or node's path.
     # pipefail: piping to tail must not swallow the suite's exit code. Without it a red
     # suite printed its failures and still returned 0 -- a receipt claiming more than it saw.
-    r = run(['bash', '-lc', 'set -o pipefail; node --test test/*.test.js 2>&1 | tail -14'], DEST)
+    r = run(['bash', '-lc', 'set -o pipefail; node --test test/*.test.js test/*.test.mjs 2>&1 | tail -14'], DEST)
     suite_red = [l for l in r.stdout.splitlines() if l.startswith('# fail') or ' not ok ' in l]
     print('suite failures reported:', len(suite_red))
     print(r.stdout.strip()[-1200:])
